@@ -2,6 +2,7 @@
 """scheduler.min_interval_seconds in tick mode: the shortest gap a cron may have."""
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -51,7 +52,7 @@ def test_a_cron_at_or_above_the_minimum_is_accepted(expr, minimum):
     ("0 * * * *", DAY),
 ])
 def test_a_cron_below_the_minimum_is_refused(expr, minimum):
-    with pytest.raises(ValueError, match=rf"'{expr.replace('*', r'\*')}'.*{minimum} s"):
+    with pytest.raises(ValueError, match=f"'{re.escape(expr)}'.*{minimum} s"):
         check_min_interval(expr, minimum, NOW)
 
 

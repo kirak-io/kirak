@@ -190,7 +190,10 @@ class TestCodeContents:
             await redirect.redeem_code(kirak, KEY, tampered, VERIFIER, APP_URL)
 
     async def test_code_older_than_60_seconds_fails(self, kirak):
-        with patch("cryptography.fernet.time.time", return_value=time.time() - 61):
+        def encrypt_61_seconds_ago(fernet, data):
+            return fernet.encrypt_at_time(data, int(time.time()) - 61)
+
+        with patch.object(Fernet, "encrypt", encrypt_61_seconds_ago):
             code = _issue()
         with pytest.raises(KirakException) as exc_info:
             await redirect.redeem_code(kirak, KEY, code, VERIFIER, APP_URL)

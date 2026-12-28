@@ -108,7 +108,7 @@ class TestInboxAndPreferenceRoutesUseTheRealClasses:
         return _client(notifications), kirak
 
     def _call(self, client, method, path, **kwargs):
-        headers = {"Authorization": f"Bearer {_user_token("0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f002a")}"}
+        headers = {"Authorization": f"Bearer {_user_token('0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f002a')}"}
         return client.request(method, f"/notifications{path}", headers=headers, **kwargs)
 
     def test_every_route_answers_200(self):

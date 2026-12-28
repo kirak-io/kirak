@@ -32,7 +32,7 @@ async def client(tmp_path):
     await notifications.send_inbox({"user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008", "title": "Again", "message": "Hello again"})
     app = _client(notifications).app
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
-                                 headers={"Authorization": f"Bearer {_user_token("0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008")}"}) as http:
+                                 headers={"Authorization": f"Bearer {_user_token('0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008')}"}) as http:
         yield http
     await engine.db.disconnect()
 
@@ -97,7 +97,7 @@ async def test_event_preference_route_without_declared_types(tmp_path):
     notifications._preferences = NotificationPreferences(engine, {})
     app = _client(notifications).app
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test",
-                                 headers={"Authorization": f"Bearer {_user_token("0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008")}"}) as http:
+                                 headers={"Authorization": f"Bearer {_user_token('0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008')}"}) as http:
         with as_system():
             refused = await http.put("/notifications/preferences/event/marketing",
                                      json={"user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0008", "channels": {"email": False}})
