@@ -179,7 +179,7 @@ storage-gcs = [
 storage-azure = [
     "Pillow>=10.0.0,<14.0.0",
     "python-multipart>=0.0.9",
-    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-storage-blob[aio]>=12.31.1,<13.0.0",
     "azure-identity>=1.17.0,<2.0.0",
 ]
 
@@ -232,7 +232,7 @@ all-storage = [
     "Pillow>=10.0.0,<14.0.0",
     "python-multipart>=0.0.9",
     "google-cloud-storage>=2.18.0,<4.0.0",
-    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-storage-blob[aio]>=12.31.1,<13.0.0",
     "azure-identity>=1.17.0,<2.0.0",
 ]
 all-ai = [
@@ -261,7 +261,7 @@ all = [
     "Pillow>=10.0.0,<14.0.0",
     "python-multipart>=0.0.9",
     "google-cloud-storage>=2.18.0,<4.0.0",
-    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-storage-blob[aio]>=12.31.1,<13.0.0",
     "azure-identity>=1.17.0,<2.0.0",
     "aio-pika>=9.0.0,<10.0.0",
     "mcp>=2.2.0,<3.0.0",
