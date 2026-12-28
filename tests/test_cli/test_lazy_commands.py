@@ -9,6 +9,7 @@ import json
 import subprocess
 import sys
 
+import click
 import pytest
 
 from kirak.cli.app import _COMMANDS
@@ -98,7 +99,8 @@ def test_help_still_lists_every_command():
 
 
 def test_a_command_s_own_help_works():
-    assert "--json" in _run(["validate", "--help"])["out"]
+    # Rich colours help on GitHub Actions, which splits "--json".
+    assert "--json" in click.unstyle(_run(["validate", "--help"])["out"])
 
 
 # httpx and keyring load with the deploy's client, jsonschema with the first schema check: together about a second.
