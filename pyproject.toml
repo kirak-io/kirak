@@ -87,7 +87,7 @@ dependencies = [
     # WebAssembly host may not allow at startup, and there is no CLI there.
     "typer>=0.12.0,<1.0.0; sys_platform != 'emscripten'",
     # The CLI's text output (labels, colour, tables); imported only when text is written.
-    "rich>=13.7.0; sys_platform != 'emscripten'",
+    "rich>=15.0.0; sys_platform != 'emscripten'",
 ]
 
 [project.optional-dependencies]
