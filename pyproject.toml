@@ -144,23 +144,23 @@ payments-square = [
 # in a minor release before (0.57), so it is capped to one minor and raised by hand after
 # tests/test_ai/test_conversations.py passes on the new release.
 ai = [
-    "pydantic-ai-slim>=2.77.0,<3.0.0",
+    "pydantic-ai-slim>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
 ]
 ai-anthropic = [
-    "pydantic-ai-slim[anthropic]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[anthropic]>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
 ]
 ai-openai = [
-    "pydantic-ai-slim[openai]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[openai]>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
 ]
 ai-google = [
-    "pydantic-ai-slim[google]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[google]>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
 ]
 ai-mcp = [
-    "pydantic-ai-slim[mcp]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[mcp]>=2.84.0,<3.0.0",
 ]
 
 # Storage (file/image upload -- Local, AWS S3 and S3-compatible: Wasabi, R2, Spaces, Cubbit, OVHcloud, B2;
@@ -236,7 +236,7 @@ all-storage = [
     "azure-identity>=1.17.0,<2.0.0",
 ]
 all-ai = [
-    "pydantic-ai-slim[anthropic,openai,google]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[anthropic,openai,google]>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
 ]
 all-vector = [
@@ -256,7 +256,7 @@ all = [
     "aioapns>=3.0,<4.0",
     "razorpay>=2.0.2,<3.0.0",
     "squareup>=40.0.0",
-    "pydantic-ai-slim[anthropic,openai,google,mcp]>=2.77.0,<3.0.0",
+    "pydantic-ai-slim[anthropic,openai,google,mcp]>=2.84.0,<3.0.0",
     "pydantic-ai-harness>=0.77.0,<0.78.0",
     "Pillow>=10.0.0,<14.0.0",
     "python-multipart>=0.0.9",
