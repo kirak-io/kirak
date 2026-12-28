@@ -1,0 +1,58 @@
+{
+  "profile_version": 1,
+  "name": "quickbooks",
+  "title": "QuickBooks Online",
+  "website": "https://quickbooks.intuit.com",
+  "docs_url": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0",
+  "api_spec": {
+    "format": "openapi",
+    "source": "third_party",
+    "urls": [
+      "https://artifacts.apis.io/quickbooks-online/openapi/quickbooks-online-company-api-openapi.yml"
+    ]
+  },
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://appcenter.intuit.com/connect/oauth2",
+    "token_url": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "token_auth": "basic",
+    "token_format": "form",
+    "pkce": false,
+    "refresh_rotates": true,
+    "refresh_expires_in_path": "x_refresh_token_expires_in"
+  },
+  "scopes": {
+    "default": ["com.intuit.quickbooks.accounting"],
+    "known": {
+      "com.intuit.quickbooks.accounting": "Read and write accounting data"
+    }
+  },
+  "connection": {
+    "realm_id": {
+      "from": "callback",
+      "key": "realmId",
+      "pattern": "^[0-9]{5,20}$"
+    }
+  },
+  "account": {
+    "from": "connection",
+    "id": "realm_id"
+  },
+  "secrets": {
+    "client_secret": {"label": "Client secret", "where": "Intuit developer portal > your app > Keys & credentials > Client Secret (Development and Production keys differ)"}
+  },
+  "api": {
+    "base_url": "https://quickbooks.api.intuit.com/v3/company/{connection.realm_id}"
+  },
+  "verify": {
+    "method": "GET",
+    "path": "/companyinfo/1"
+  },
+  "notes": [
+    "The company (realm) id arrives on the callback as realmId, not in the token response. It is saved with the connection.",
+    "Each refresh returns a new refresh token; the latest one must be kept.",
+    "The sandbox host differs from production; this profile uses production.",
+    "Queries page by STARTPOSITION and MAXRESULTS inside the query text, so the profile declares no pagination.",
+    "Not verified against the vendor docs in this session: check the facts before release."
+  ]
+}

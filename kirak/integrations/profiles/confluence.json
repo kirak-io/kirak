@@ -1,0 +1,88 @@
+{
+  "profile_version": 1,
+  "name": "confluence",
+  "title": "Confluence Cloud",
+  "website": "https://www.atlassian.com/software/confluence",
+  "docs_url": "https://developer.atlassian.com/cloud/confluence/oauth-2-3lo-apps/",
+  "api_spec": {
+    "format": "openapi",
+    "source": "vendor",
+    "urls": [
+      "https://developer.atlassian.com/cloud/confluence/swagger.v3.json"
+    ]
+  },
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://auth.atlassian.com/authorize",
+    "token_url": "https://auth.atlassian.com/oauth/token",
+    "token_auth": "body",
+    "token_format": "json",
+    "authorize_params": {"audience": "api.atlassian.com", "prompt": "consent"},
+    "pkce": false,
+    "refresh_rotates": true
+  },
+  "scopes": {
+    "default": ["read:confluence-content.all"],
+    "offline": "offline_access",
+    "known": {
+      "read:confluence-content.all": "Read pages, blogs and attachments",
+      "write:confluence-content": "Create and update content"
+    }
+  },
+  "sites": {
+    "url": "https://api.atlassian.com/oauth/token/accessible-resources",
+    "id": "id",
+    "label": "name"
+  },
+  "connection": {
+    "cloud_id": {
+      "from": "site",
+      "path": "id",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "site_name": {
+      "from": "site",
+      "path": "name"
+    }
+  },
+  "account": {
+    "from": "connection",
+    "id": "cloud_id",
+    "label": "site_name"
+  },
+  "secrets": {
+    "client_secret": {"label": "Secret", "where": "Atlassian developer console > your app > Settings > Authentication details > Secret"}
+  },
+  "api": {
+    "base_url": "https://api.atlassian.com/ex/confluence/{connection.cloud_id}",
+    "allowed_hosts": ["api.atlassian.com"],
+    "errors": {
+      "code_path": "message",
+      "scope_missing": ["Unauthorized; scope does not match"]
+    }
+  },
+  "pagination": {
+    "style": "next_url",
+    "next": "_links.next",
+    "items_path": "results"
+  },
+  "rate_limit": {
+    "status": [429],
+    "retry_after": "Retry-After",
+    "remaining": "X-RateLimit-Remaining",
+    "limit": "X-RateLimit-Limit",
+    "scope": "connection"
+  },
+  "verify": {
+    "method": "GET",
+    "path": "/wiki/rest/api/user/current"
+  },
+  "notes": [
+    "Rate limits: X-RateLimit-Remaining and X-RateLimit-Limit are read, as for Jira; X-RateLimit-Reset is an ISO 8601 time sent only with a 429 (Atlassian rate-limiting docs, checked 2026-10-26).",
+    "Every site the user granted is saved with the connection and the first is active; PUT /integrations/confluence/connections/{id}/site makes another active. The account id stays the site active at connect.",
+    "Each refresh returns a new refresh token that replaces the old one.",
+    "The verify request /wiki/rest/api/user/current may need a user scope the defaults do not ask for, as Jira's /myself does; not checked live. If the check reports INTEGRATION_SCOPE_MISSING on a fresh connection, use an endpoint read:confluence-content.all covers.",
+    "The pagination section is for REST v2 (/wiki/api/v2/...), whose _links.next is a relative URL to the next page. REST v1 lists page by start and limit, and its next link leaves out /wiki.",
+    "Not verified against the vendor docs in this session: check the facts before release."
+  ]
+}

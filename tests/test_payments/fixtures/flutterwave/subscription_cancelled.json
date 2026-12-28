@@ -1,0 +1,7 @@
+{
+  "headers": {
+    "verif-hash": "kirak-fixture-secret-hash",
+    "content-type": "application/json"
+  },
+  "body": "{\"event\":\"subscription.cancelled\",\"data\":{\"status\":\"deactivated\",\"currency\":\"NGN\",\"amount\":200,\"customer\":{\"email\":\"subscriber@example.com\",\"full_name\":\"Anonymous customer\"},\"plan\":{\"id\":10944,\"name\":\"month\",\"amount\":200,\"currency\":\"NGN\",\"interval\":\"monthly\",\"duration\":1,\"status\":\"cancel\",\"date_created\":\"2021-04-19T10:52:06.000Z\"}}}"
+}

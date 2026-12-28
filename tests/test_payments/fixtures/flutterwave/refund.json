@@ -1,0 +1,7 @@
+{
+  "headers": {
+    "verif-hash": "kirak-fixture-secret-hash",
+    "content-type": "application/json"
+  },
+  "body": "{\"id\":99025,\"AmountRefunded\":100,\"status\":\"completed\",\"FlwRef\":\"4687213286\",\"destination\":\"payment_source\",\"comments\":null,\"settlement_id\":\"142228\",\"meta\":\"{\\\"source\\\":\\\"ledgerbalance\\\",\\\"isPartialRefund\\\":true,\\\"disburse_ref\\\":\\\"CC-REFD-20529545675-4687213286\\\",\\\"disburse_status\\\":\\\"failed\\\"}\",\"createdAt\":\"2026-01-30T08:35:45.000Z\",\"updatedAt\":\"2026-01-30T08:35:46.000Z\",\"deletedAt\":null,\"walletId\":684098,\"AccountId\":169295,\"TransactionId\":9231836}"
+}

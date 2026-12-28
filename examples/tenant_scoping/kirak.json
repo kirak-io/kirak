@@ -1,0 +1,30 @@
+{
+  "kirak_version": "1.0.2",
+  "version": "1.0.0",
+  "title": "Tenant Scoping Example",
+  "project_name": "tenant_scoping",
+  "base_url": "http://localhost:8000",
+  "log_level": "INFO",
+  "strict_access": true,
+
+  "modules": [],
+
+  "database": {
+    "type": "sqlite",
+    "name": "tenant_scoping.db"
+  },
+
+  "cors": {
+    "enabled": true,
+    "allow_credentials": true,
+    "allow_methods": ["*"],
+    "allow_headers": ["*"],
+    "origins": ["http://localhost:3000"]
+  },
+
+  "auth": {
+    "jwt_algorithm": "HS256",
+    "access_token_expire_minutes": 15,
+    "refresh_token_expire_days": 14
+  }
+}

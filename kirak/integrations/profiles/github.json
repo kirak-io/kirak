@@ -1,0 +1,65 @@
+{
+  "profile_version": 1,
+  "name": "github",
+  "title": "GitHub",
+  "website": "https://github.com",
+  "docs_url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+  "api_spec": {
+    "format": "openapi",
+    "source": "vendor",
+    "urls": [
+      "https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.json"
+    ]
+  },
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://github.com/login/oauth/authorize",
+    "token_url": "https://github.com/login/oauth/access_token",
+    "revoke_url": "https://api.github.com/applications/{client_id}/grant",
+    "revoke": {"method": "DELETE", "client_auth": "basic", "format": "json", "token_param": "access_token", "token": "access"},
+    "pkce": true,
+    "token_auth": "body",
+    "scope_separator": " "
+  },
+  "scopes": {
+    "default": ["read:user"],
+    "known": {
+      "repo": "Private and public repositories",
+      "read:user": "Read the user's profile data",
+      "user:email": "Read the user's email addresses",
+      "read:org": "Read org and team membership",
+      "gist": "Create and update gists"
+    }
+  },
+  "account": {"from": "request", "url": "https://api.github.com/user", "id": "id", "label": "login"},
+  "secrets": {
+    "client_secret": {"label": "Client secret", "where": "GitHub > Settings > Developer settings > OAuth Apps > your app > Generate a new client secret"},
+    "webhook_secret": {"label": "Webhook secret", "where": "The Secret you type when you add a webhook under the repository's or organisation's Settings > Webhooks"}
+  },
+  "api": {
+    "base_url": "https://api.github.com",
+    "allowed_hosts": ["uploads.github.com"],
+    "default_headers": {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+  },
+  "pagination": {"style": "link_header", "size_param": "per_page", "max_size": 100},
+  "rate_limit": {"status": [403, 429], "retry_after": "Retry-After", "remaining": "X-RateLimit-Remaining", "limit": "X-RateLimit-Limit", "reset_epoch": "X-RateLimit-Reset", "scope": "connection"},
+  "webhooks": {
+    "secret": "webhook_secret",
+    "signature": {"header": "X-Hub-Signature-256", "algorithm": "hmac-sha256", "encoding": "hex", "prefix": "sha256=", "signed": "{body}"},
+    "event": {"header": "X-GitHub-Event", "action_path": "action"},
+    "delivery_id": {"header": "X-GitHub-Delivery"},
+    "account_path": "sender.id"
+  },
+  "verify": {"method": "GET", "path": "/user"},
+  "notes": [
+    "Disconnect revokes the whole grant: DELETE /applications/{client_id}/grant with HTTP Basic (client id and secret) and the access token in a JSON body (auth.revoke).",
+    "The authorize and token requests take the scopes space separated; the token response lists them comma separated.",
+    "OAuth app tokens do not expire unless the app asks for offline_access, which also returns a refresh token.",
+    "A refresh invalidates the old access token and refresh token: store the new pair at once.",
+    "Scope meanings are short summaries of GitHub's scopes reference."
+  ],
+  "examples": [
+    {"title": "List the signed-in user's repositories", "method": "GET", "path": "/user/repos"},
+    {"title": "List the commits of one repository", "method": "GET", "path": "/repos/{owner}/{repo}/commits"}
+  ]
+}

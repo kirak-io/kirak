@@ -1,0 +1,6 @@
+{
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": "{\"id\":\"evt_hkdmr8wp8g6ow3p1hd7x\",\"name\":\"payment_link.paid\",\"account_id\":\"acct_kirakfixture\",\"data\":{\"object\":{\"id\":\"lnk_1\",\"title\":\"Pro\",\"reusable\":false,\"amount\":165.15,\"currency\":\"EUR\",\"reference\":\"kirak-ref\",\"status\":\"PAID\",\"url\":\"https://pay.airwallex.com/lnk_1\",\"latest_successful_payment_intent_id\":\"int_1\",\"successful_payment_intent_count\":1,\"metadata\":{\"kirak_transaction_id\":\"0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0001\",\"kirak_instance\":\"main\",\"kirak_reference\":\"kirak-ref\"}}},\"created_at\":\"2026-09-25T00:00:00+0000\",\"version\":\"2025-02-14\"}"
+}

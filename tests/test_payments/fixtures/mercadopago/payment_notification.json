@@ -1,0 +1,8 @@
+{
+  "query": {"data.id": "999999999", "type": "payment"},
+  "headers": {
+    "x-request-id": "bb56a2f1-6aae-46ac-982e-9dcd3581d08e",
+    "content-type": "application/json"
+  },
+  "body": "{\"id\":12345,\"live_mode\":true,\"type\":\"payment\",\"date_created\":\"2015-03-25T10:04:58.396-04:00\",\"user_id\":44444,\"api_version\":\"v1\",\"action\":\"payment.created\",\"data\":{\"id\":\"999999999\"}}"
+}

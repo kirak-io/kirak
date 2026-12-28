@@ -1,0 +1,207 @@
+{
+  "transactions": {
+    "table": "payments_transactions",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "user_id":          {"type": "uuid",  "required": true},
+      "payment_email":    {"type": "string",   "required": false, "default": ""},
+      "payment_status":   {"type": "string",   "required": true,  "default": "pending"},
+      "transaction_id":   {"type": "string",   "required": false},
+      "transaction_type": {"type": "string",   "required": true},
+      "subscription_id":  {"type": "string",   "required": false},
+      "quantity":         {"type": "integer",  "required": false, "default": 1},
+      "amount":           {"type": "decimal",  "required": true},
+      "net_amount":       {"type": "decimal",  "required": true},
+      "currency":         {"type": "string",   "required": false, "max_length": 3},
+      "payment_service":  {"type": "string",   "required": true},
+      "payment_meta":     {"type": "json",     "required": false},
+      "ipn_dump":         {"type": "json",     "required": false},
+      "refunded_on":      {"type": "datetime", "required": false},
+      "refunded_meta":    {"type": "json",     "required": false},
+      "idempotency_key":  {"type": "string",   "required": false},
+      "idempotency_scope": {"type": "string",  "required": false, "unique": true}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}],
+      "fields": {
+        "ipn_dump": {"read": ["admin", "system"]},
+        "refunded_meta": {"read": ["admin", "system"]}
+      }
+    }
+  },
+
+  "subscriptions": {
+    "table": "payments_subscriptions",
+    "internal": true,
+    "soft_delete": true,
+    "schema": {
+      "user_id":          {"type": "uuid",  "required": true},
+      "payment_service":  {"type": "string",   "required": true},
+      "subscription_id":  {"type": "string",   "required": true,  "unique": true},
+      "payment_email":    {"type": "string",   "required": false, "default": ""},
+      "plan_id":          {"type": "string",   "required": false},
+      "quantity":         {"type": "integer",  "required": false, "default": 1},
+      "amount":           {"type": "decimal",  "required": false, "default": 0},
+      "net_amount":       {"type": "decimal",  "required": false, "default": 0},
+      "currency":         {"type": "string",   "required": false, "max_length": 3},
+      "duration":         {"type": "integer",  "required": false, "default": 1},
+      "status":           {"type": "string",   "required": true,  "default": "incomplete"},
+      "expires_on":       {"type": "datetime", "required": false},
+      "cancel_at_period_end": {"type": "boolean", "required": false, "default": false,
+                               "description": "A cancel is scheduled: the subscription keeps its status until expires_on, then ends instead of renewing. resume_subscription clears it"}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}]
+    }
+  },
+
+  "merchant_accounts": {
+    "table": "payments_merchant_accounts",
+    "internal": true,
+    "soft_delete": true,
+    "schema": {
+      "user_id":              {"type": "uuid",  "required": true},
+      "stripe_account_id":    {"type": "string",   "required": true,  "unique": true},
+      "account_status":       {"type": "string",   "required": true,  "default": "pending"},
+      "onboarding_complete":  {"type": "boolean",  "required": false, "default": false},
+      "charges_enabled":      {"type": "boolean",  "required": false, "default": false},
+      "payouts_enabled":      {"type": "boolean",  "required": false, "default": false},
+      "details_submitted":    {"type": "boolean",  "required": false, "default": false},
+      "platform_fee_percent": {"type": "decimal",  "required": false, "default": 10.00},
+      "country":              {"type": "string",   "required": false},
+      "account_meta":         {"type": "json",     "required": false}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}],
+      "fields": {
+        "account_meta": {"read": ["admin", "system"]}
+      }
+    }
+  },
+
+  "webhook_events": {
+    "table": "payments_webhook_events",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "event_key":       {"type": "string", "required": true, "unique": true},
+      "payment_service": {"type": "string", "required": true},
+      "event_type":      {"type": "string", "required": false, "default": ""}
+    },
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+
+  "refunds": {
+    "table": "payments_refunds",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "refund_key":      {"type": "string",  "required": true,  "unique": true},
+      "transaction_id":  {"type": "uuid",    "required": true},
+      "payment_service": {"type": "string",  "required": true},
+      "refund_id":       {"type": "string",  "required": false},
+      "amount":          {"type": "decimal", "required": true},
+      "currency":        {"type": "string",  "required": false, "max_length": 3},
+      "status":          {"type": "string",  "required": true,  "default": "succeeded"},
+      "idempotency_key": {"type": "string",  "required": false},
+      "meta":            {"type": "json",    "required": false}
+    },
+    "indexes": [{"columns": ["transaction_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}],
+      "fields": {
+        "meta": {"read": ["admin", "system"]}
+      }
+    }
+  },
+
+  "payment_customers": {
+    "table": "payments_customers",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "customer_key":        {"type": "string",  "required": true, "unique": true},
+      "user_id":             {"type": "uuid", "required": true},
+      "payment_service":     {"type": "string",  "required": true},
+      "gateway_customer_id": {"type": "string",  "required": true},
+      "email":               {"type": "string",  "required": false, "default": ""},
+      "meta":                {"type": "json",    "required": false}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}],
+      "fields": {
+        "meta": {"read": ["admin", "system"]}
+      }
+    }
+  },
+
+  "payment_methods": {
+    "table": "payments_methods",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "method_key":          {"type": "string",  "required": true,  "unique": true},
+      "user_id":             {"type": "uuid", "required": true},
+      "payment_service":     {"type": "string",  "required": true},
+      "gateway_customer_id": {"type": "string",  "required": false, "default": ""},
+      "gateway_method_id":   {"type": "string",  "required": true},
+      "method_type":         {"type": "string",  "required": true,  "default": "card"},
+      "brand":               {"type": "string",  "required": false, "default": ""},
+      "last4":               {"type": "string",  "required": false, "default": ""},
+      "exp_month":           {"type": "integer", "required": false},
+      "exp_year":            {"type": "integer", "required": false},
+      "is_default":          {"type": "boolean", "required": false, "default": false},
+      "status":              {"type": "string",  "required": true,  "default": "active"},
+      "consent":             {"type": "json",    "required": false},
+      "meta":                {"type": "json",    "required": false}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "delete":  [{"role": "system"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}],
+      "fields": {
+        "meta": {"read": ["admin", "system"]}
+      }
+    }
+  }
+}

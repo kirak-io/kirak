@@ -1,0 +1,24 @@
+{
+  "table": "projects",
+  "tenant": "company_id",
+  "schema": {
+    "company_id": {
+      "type": "uuid",
+      "required": true,
+      "label": "Company",
+      "relationship": {"model": "companies", "foreign_key": "id"}
+    },
+    "name": {"type": "string", "max_length": 100, "required": true, "label": "Name"},
+    "description": {"type": "text"}
+  },
+  "indexes": [{"columns": ["company_id", "name"], "unique": true}],
+  "access": {
+    "fetch":   [{"role": "user"}, {"role": "system"}],
+    "search":  [{"role": "user"}, {"role": "system"}],
+    "count":   [{"role": "user"}, {"role": "system"}],
+    "create":  [{"role": "user", "tenant_roles": ["owner", "manager"]}, {"role": "system"}],
+    "update":  [{"role": "user", "tenant_roles": ["owner", "manager"]}, {"role": "system"}],
+    "upsert":  [{"role": "user", "tenant_roles": ["owner", "manager"]}, {"role": "system"}],
+    "destroy": [{"role": "user", "tenant_roles": ["owner"]}, {"role": "system"}]
+  }
+}

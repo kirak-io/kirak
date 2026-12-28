@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    # Raised by hand (see pyproject.toml). Security updates are not affected.
+    ignore:
+      - dependency-name: stripe
+        update-types: ["version-update:semver-major"]
+      - dependency-name: pydantic-ai-harness
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    labels:
+      - dependencies
+      - security
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # One pull request: the CodeQL actions must stay on the same version.
+    groups:
+      actions:
+        patterns: ["*"]
+    labels:
+      - dependencies
+      - ci

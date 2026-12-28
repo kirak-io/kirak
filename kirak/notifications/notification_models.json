@@ -1,0 +1,45 @@
+{
+  "notifications": {
+    "table": "notifications_messages",
+    "soft_delete": true,
+    "schema": {
+      "user_id":    {"type": "uuid",   "required": true},
+      "type":       {"type": "string",    "required": true, "default": "info", "enum": ["info", "warning", "success", "error", "custom"], "searchable": true},
+      "event_type": {"type": "string"},
+      "title":      {"type": "string",    "required": true, "max_length": 255, "searchable": true},
+      "message":    {"type": "text",      "required": true, "searchable": true},
+      "data":       {"type": "json"},
+      "link":       {"type": "string"},
+      "read_at":    {"type": "datetime"}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":  [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "count":  [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "create": [{"role": "system"}, {"role": "admin"}],
+      "update": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "delete": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+
+  "notification_preferences": {
+    "table": "notifications_preferences",
+    "soft_delete": false,
+    "schema": {
+      "user_id":         {"type": "uuid", "required": true},
+      "preference_type": {"type": "string",  "required": true, "enum": ["channel", "event"]},
+      "channel":         {"type": "string",  "enum": ["email", "sms", "push", "im", "webhook", "in_app"]},
+      "event_type":      {"type": "string"},
+      "enabled":         {"type": "boolean", "required": true, "default": true}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":  [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "create": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "update": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "delete": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}]
+    }
+  }
+}

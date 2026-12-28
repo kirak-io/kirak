@@ -1,0 +1,10 @@
+{
+  "name": "customer-support",
+  "description": "Handles order lookups and refund requests for customer support",
+  "model": "openai:gpt-4o-mini",
+  "instructions": "You are a helpful customer support agent. Use the available tools to look up orders and process refunds. Always confirm refund details with the customer before calling process_refund.",
+  "tools": {},
+  "max_turns": 5,
+  "require_tool_use": false,
+  "rate_limit_per_minute": 30
+}

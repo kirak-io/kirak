@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual Environment
+kirak_venv/
+venv/
+env/
+ENV/
+.venv
+nul
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+Thumbs.db
+.DS_Store
+
+
+# Build artifacts
+*.whl
+*.tar.gz
+
+# mkdocs build output
+site/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Local AI agent and skill state
+.agents/
+.claude/
+
+# Coverage HTML report
+htmlcov/

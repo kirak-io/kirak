@@ -1,0 +1,20 @@
+{
+  "kirak_rate_limits": {
+    "table": "kirak_rate_limits",
+    "id_type": "integer",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "key":          {"type": "string",   "required": true, "unique": true, "max_length": 255},
+      "count":        {"type": "integer",  "required": true, "default": 1},
+      "window_start": {"type": "datetime", "required": true}
+    },
+    "access": {
+      "fetch":   [{"role": "system"}, {"role": "admin"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}, {"role": "admin"}]
+    }
+  }
+}

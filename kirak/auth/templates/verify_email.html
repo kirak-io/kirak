@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Verify your email</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f5f6fa; margin: 0; padding: 40px 16px;
+               display: flex; justify-content: center; }
+        .container { background: #fff; padding: 30px 40px; border-radius: 12px; width: 100%; max-width: 500px;
+                     text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        img { max-height: 48px; margin-bottom: 16px; }
+        button, a.button { display: inline-block; margin-top: 20px; padding: 12px 24px; border: 0; border-radius: 8px;
+                           background: #000; color: #fff; font-size: 16px; cursor: pointer; text-decoration: none; }
+        button:disabled { opacity: 0.5; cursor: default; }
+        .message { margin-top: 20px; padding: 15px; border-radius: 8px; font-size: 16px; }
+        .success { color: #0f7b37; background: #d9f8e7; }
+        .error { color: #b00020; background: #fde7ea; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% if logo %}<img src="{{ logo }}" alt="">{% endif %}
+        <h1>Verify your email</h1>
+        <p id="intro">Confirm that this is your email address.</p>
+        <button id="verify" type="button">Verify my email</button>
+        <div id="result" class="message hidden" role="status"></div>
+        {% if login_url %}<a id="login" class="button hidden" href="{{ login_url }}">Sign in</a>{% endif %}
+    </div>
+    <script>
+        // Opening this page changes nothing: a link scanner that follows it verifies no one.
+        // The token leaves the address bar and history before anything else.
+        const AUTH_PATH = {{ auth_path | tojson }};
+        const token = new URLSearchParams(window.location.search).get("token") || "";
+        history.replaceState(null, "", window.location.pathname);
+        const button = document.getElementById("verify");
+        const result = document.getElementById("result");
+
+        function show(kind, text) {
+            result.className = "message " + kind;
+            result.textContent = text;
+            button.classList.add("hidden");
+            if (kind === "success") {
+                const login = document.getElementById("login");
+                if (login) { login.classList.remove("hidden"); }
+            }
+        }
+
+        if (!token) {
+            show("error", "The verification link is incomplete. Open the link from the email again.");
+        }
+
+        button.addEventListener("click", async function () {
+            button.disabled = true;
+            try {
+                const response = await fetch(AUTH_PATH + "/verify-email", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({token: token}),
+                });
+                const body = await response.json().catch(function () { return {}; });
+                if (response.ok) {
+                    show("success", "Your email address is verified.");
+                } else if (body.error === "EMAIL_ALREADY_VERIFIED") {
+                    show("success", "Your email address was already verified.");
+                } else {
+                    show("error", body.message || "The email address could not be verified.");
+                }
+            } catch (err) {
+                button.disabled = false;
+                show("error", "Could not reach the server. Please try again.");
+                button.classList.remove("hidden");
+            }
+        });
+    </script>
+</body>
+</html>

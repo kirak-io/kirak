@@ -1,0 +1,89 @@
+{
+  "profile_version": 1,
+  "name": "jira",
+  "title": "Jira Cloud",
+  "website": "https://www.atlassian.com/software/jira",
+  "docs_url": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+  "api_spec": {
+    "format": "openapi",
+    "source": "vendor",
+    "urls": [
+      "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+    ]
+  },
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://auth.atlassian.com/authorize",
+    "token_url": "https://auth.atlassian.com/oauth/token",
+    "token_auth": "body",
+    "token_format": "json",
+    "authorize_params": {"audience": "api.atlassian.com", "prompt": "consent"},
+    "pkce": false,
+    "refresh_rotates": true
+  },
+  "scopes": {
+    "default": ["read:jira-work"],
+    "offline": "offline_access",
+    "known": {
+      "read:jira-work": "Read Jira projects, issues and fields",
+      "write:jira-work": "Create and update Jira issues"
+    }
+  },
+  "sites": {
+    "url": "https://api.atlassian.com/oauth/token/accessible-resources",
+    "id": "id",
+    "label": "name"
+  },
+  "connection": {
+    "cloud_id": {
+      "from": "site",
+      "path": "id",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "site_name": {
+      "from": "site",
+      "path": "name"
+    }
+  },
+  "account": {
+    "from": "connection",
+    "id": "cloud_id",
+    "label": "site_name"
+  },
+  "secrets": {
+    "client_secret": {"label": "Secret", "where": "Atlassian developer console > your app > Settings > Authentication details > Secret"}
+  },
+  "api": {
+    "base_url": "https://api.atlassian.com/ex/jira/{connection.cloud_id}",
+    "allowed_hosts": ["api.atlassian.com"],
+    "errors": {
+      "code_path": "message",
+      "scope_missing": ["Unauthorized; scope does not match"]
+    }
+  },
+  "pagination": {
+    "style": "cursor",
+    "param": "nextPageToken",
+    "next": "nextPageToken",
+    "items_path": "issues"
+  },
+  "rate_limit": {
+    "status": [429],
+    "retry_after": "Retry-After",
+    "remaining": "X-RateLimit-Remaining",
+    "limit": "X-RateLimit-Limit",
+    "scope": "connection"
+  },
+  "verify": {
+    "method": "GET",
+    "path": "/rest/api/3/serverInfo"
+  },
+  "notes": [
+    "Rate limits: X-RateLimit-Remaining and X-RateLimit-Limit are read; X-RateLimit-Reset is an ISO 8601 time sent only with a 429, which Kirak does not read (Atlassian rate-limiting docs, checked 2026-10-26).",
+    "Every site the user granted is saved with the connection and the first is active; PUT /integrations/jira/connections/{id}/site makes another active. The account id stays the site active at connect.",
+    "Each refresh returns a new refresh token that replaces the old one.",
+    "The verify request is serverInfo, which the default read:jira-work covers (checked live on 2026-10-19); /rest/api/3/myself needs read:jira-user.",
+    "The pagination section is for issue search (/rest/api/3/search/jql), which pages by nextPageToken. Other lists page by startAt and maxResults with total and isLast (values, comments), which the section does not cover: page those by hand.",
+    "Not verified against the vendor docs in this session: check the facts before release."
+  ]
+}

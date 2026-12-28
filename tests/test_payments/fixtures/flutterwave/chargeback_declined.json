@@ -1,0 +1,7 @@
+{
+  "headers": {
+    "verif-hash": "kirak-fixture-secret-hash",
+    "content-type": "application/json"
+  },
+  "body": "{\"event\":\"chargeback.declined\",\"data\":{\"id\":1189808,\"flw_ref\":\"SZFY85201680612767705172\",\"amount\":170,\"comment\":\"Internal test of chargeback webhooks\",\"status\":\"declined\",\"stage\":\"new\",\"due_date\":\"2023-04-19T15:59:59.000Z\",\"type\":\"local\",\"created_at\":\"2023-04-18T12:10:52.000Z\",\"account_id\":1829290}}"
+}

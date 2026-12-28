@@ -1,0 +1,9 @@
+{
+  "name": "knowledge-base",
+  "description": "Answers questions from the documents stored in the vector index",
+  "model": "openai:gpt-4o-mini",
+  "instructions": "Answer the user's question using the knowledge base. Always call search_knowledge_base first, answer only from what it returns, and name the source of each fact. If nothing relevant comes back, say you do not know.",
+  "max_turns": 5,
+  "require_tool_use": true,
+  "rate_limit_per_minute": 30
+}

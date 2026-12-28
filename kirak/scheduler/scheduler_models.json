@@ -1,0 +1,48 @@
+{
+  "scheduler_cron_locks": {
+    "table": "scheduler_cron_locks",
+    "id_type": "integer",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "name":         {"type": "string",  "required": true, "max_length": 500, "unique": true},
+      "locked_until": {"type": "integer", "required": true}
+    },
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+  "scheduler_jobs": {
+    "table": "scheduler_jobs",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "queue":        {"type": "string",   "required": true,  "default": "default", "max_length": 100},
+      "task":         {"type": "string",   "required": true,  "max_length": 500},
+      "payload":      {"type": "json"},
+      "run_at":       {"type": "integer",  "required": true},
+      "status":       {"type": "string",   "required": true,  "default": "pending",  "max_length": 20},
+      "priority":     {"type": "integer",  "required": true,  "default": 0},
+      "attempts":     {"type": "integer",  "required": true,  "default": 0},
+      "max_attempts": {"type": "integer",  "required": true,  "default": 3},
+      "error":        {"type": "text"},
+      "started_at":   {"type": "datetime"},
+      "completed_at": {"type": "datetime"},
+      "lease_until":  {"type": "integer"},
+      "cron_expression": {"type": "string", "max_length": 100},
+      "last_run":     {"type": "integer"},
+      "schedule_id":  {"type": "uuid"}
+    },
+    "indexes": [{"columns": ["run_at"]}, {"columns": ["status"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "admin"}, {"role": "system"}],
+      "update":  [{"role": "admin"}, {"role": "system"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}]
+    }
+  }
+}

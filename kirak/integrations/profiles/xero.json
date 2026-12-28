@@ -1,0 +1,101 @@
+{
+  "profile_version": 1,
+  "name": "xero",
+  "title": "Xero",
+  "website": "https://www.xero.com",
+  "docs_url": "https://developer.xero.com/documentation/guides/oauth2/auth-flow",
+  "api_spec": {
+    "format": "openapi",
+    "source": "vendor",
+    "urls": [
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-accountdata.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-app-store.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-finance.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-identity.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-payroll-au-v2.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-payroll-au.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-payroll-nz.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-payroll-uk.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-projects.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero-webhooks.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero_accounting.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero_assets.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero_bankfeeds.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero_bankfeeds_v2.yaml",
+      "https://raw.githubusercontent.com/XeroAPI/Xero-OpenAPI/master/xero_files.yaml"
+    ]
+  },
+  "auth": {
+    "type": "oauth2",
+    "authorize_url": "https://login.xero.com/identity/connect/authorize",
+    "token_url": "https://identity.xero.com/connect/token",
+    "token_auth": "basic",
+    "token_format": "form",
+    "pkce": true,
+    "refresh_rotates": true,
+    "refresh_token_lifetime_days": 60
+  },
+  "scopes": {
+    "default": ["accounting.settings.read", "accounting.contacts.read"],
+    "offline": "offline_access",
+    "known": {
+      "accounting.settings.read": "Read the organisation and its settings (the verify request needs it)",
+      "accounting.contacts.read": "Read contacts",
+      "accounting.invoices.read": "Read invoices",
+      "accounting.transactions.read": "Read invoices, bills and payments (refused for apps created since Xero's granular scopes)"
+    }
+  },
+  "sites": {
+    "url": "https://api.xero.com/connections",
+    "id": "tenantId",
+    "label": "tenantName"
+  },
+  "connection": {
+    "tenant_id": {
+      "from": "site",
+      "path": "tenantId",
+      "pattern": "^[0-9a-fA-F-]{36}$"
+    },
+    "tenant_name": {
+      "from": "site",
+      "path": "tenantName"
+    }
+  },
+  "account": {
+    "from": "connection",
+    "id": "tenant_id",
+    "label": "tenant_name"
+  },
+  "secrets": {
+    "client_secret": {"label": "Client secret", "where": "Xero developer site > My Apps > your app > Configuration > Generate a secret"}
+  },
+  "api": {
+    "base_url": "https://api.xero.com/api.xro/2.0",
+    "default_headers": {"xero-tenant-id": "{connection.tenant_id}"}
+  },
+  "limits": {
+    "max_connections": 25
+  },
+  "pagination": {
+    "style": "page",
+    "param": "page"
+  },
+  "rate_limit": {
+    "status": [429],
+    "retry_after": "Retry-After",
+    "remaining": "X-MinLimit-Remaining",
+    "scope": "connection"
+  },
+  "verify": {
+    "method": "GET",
+    "path": "/Organisation"
+  },
+  "notes": [
+    "Rate limits: X-MinLimit-Remaining (calls left this minute for the organisation, of 60) is read. Xero also sends X-DayLimit-Remaining (of 5000) and X-AppMinLimit-Remaining (app-wide), but no limit or reset header (Xero limits FAQ, checked 2026-10-26).",
+    "Every API call must send the xero-tenant-id header with the organisation's id: the connection saves it as tenant_id from /connections, and api.default_headers sends it on every call (without it Xero answers 403 AuthenticationUnsuccessful; checked live on 2026-10-20).",
+    "Apps created since Xero's granular scopes are refused accounting.transactions.read (invalid_scope); the defaults use accounting.settings.read and accounting.contacts.read (checked live on 2026-10-20).",
+    "Every organisation the user authorised is saved with the connection (from /connections) and the first is active; PUT /integrations/xero/connections/{id}/site makes another active, and the xero-tenant-id header follows it. The account id stays the organisation active at connect.",
+    "Invoices, contacts, bank transactions and the other large lists page by page (100 a page unless pageSize asks for more); each names its own list field (Invoices, Contacts), so pass items_path. Accounts, tax rates and other short lists are not paged.",
+    "Not verified against the vendor docs in this session: check the facts before release."
+  ]
+}

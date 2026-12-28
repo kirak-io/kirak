@@ -1,0 +1,9 @@
+{
+  "headers": {
+    "x-example-signature": "abc123"
+  },
+  "body": "{\"event\": \"example.created\", \"data\": {\"id\": \"123\"}}",
+  "query": {
+    "data.id": "123"
+  }
+}

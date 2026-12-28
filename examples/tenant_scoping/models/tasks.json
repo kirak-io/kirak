@@ -1,0 +1,34 @@
+{
+  "table": "tasks",
+  "tenant": "company_id",
+  "schema": {
+    "company_id": {
+      "type": "uuid",
+      "required": true,
+      "label": "Company",
+      "relationship": {"model": "companies", "foreign_key": "id"}
+    },
+    "project_id": {
+      "type": "uuid",
+      "required": true,
+      "label": "Project",
+      "relationship": {"model": "projects", "foreign_key": "id"}
+    },
+    "owner_id": {"type": "uuid", "required": true, "label": "Owner"},
+    "title": {"type": "string", "max_length": 200, "required": true, "label": "Title"},
+    "done": {"type": "boolean", "default": false}
+  },
+  "indexes": [
+    {"columns": ["company_id", "project_id"]},
+    {"columns": ["owner_id"]}
+  ],
+  "access": {
+    "fetch":   [{"role": "user"}, {"role": "system"}],
+    "search":  [{"role": "user"}, {"role": "system"}],
+    "count":   [{"role": "user"}, {"role": "system"}],
+    "exists":  [{"role": "user"}, {"role": "system"}],
+    "create":  [{"role": "user", "condition": "owner_id = {user_id}"}, {"role": "system"}],
+    "update":  [{"role": "user"}, {"role": "system"}],
+    "destroy": [{"role": "user"}, {"role": "system"}]
+  }
+}

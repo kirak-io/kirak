@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Connect an app</title>
+    <style nonce="{{ nonce }}">
+        body { font-family: Arial, sans-serif; background: #f5f6fa; color: #1c1d21; margin: 0; padding: 40px 16px;
+               display: flex; justify-content: center; }
+        .container { background: #fff; padding: 30px 40px; border-radius: 12px; width: 100%; max-width: 420px;
+                     box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        .logo { max-height: 48px; display: block; margin: 0 auto 16px; }
+        h1 { font-size: 22px; margin: 0 0 12px; overflow-wrap: anywhere; }
+        p, li { line-height: 1.5; overflow-wrap: anywhere; }
+        label { display: block; margin: 14px 0 6px; font-size: 14px; }
+        input { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #8b8f9a; border-radius: 8px;
+                font-size: 16px; }
+        button { width: 100%; margin-top: 14px; padding: 12px 24px; border: 1px solid #000; border-radius: 8px;
+                 background: #000; color: #fff; font-size: 16px; cursor: pointer; }
+        button.plain { background: #fff; color: #000; }
+        button:disabled { opacity: 0.5; cursor: default; }
+        button:focus-visible, input:focus-visible { outline: 3px solid #4c8dff; outline-offset: 2px; }
+        .note { font-size: 14px; color: #50535c; }
+        .warning { background: #fff4d6; color: #5c4400; padding: 12px; border-radius: 8px; font-size: 14px; }
+        .error { color: #b00020; background: #fde7ea; padding: 12px; border-radius: 8px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        {% if logo %}<img class="logo" src="{{ logo }}" alt="">{% endif %}
+        <p id="error" class="error{% if not error %} hidden{% endif %}" role="alert">{{ error }}</p>
+
+        <form id="sign-in" class="hidden">
+            <h1>Sign in to connect <span class="client"></span></h1>
+            <label for="email">Email</label>
+            <input id="email" type="email" autocomplete="username" required>
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" required>
+            <button type="submit">Sign in</button>
+            {% for provider in providers %}
+            <button type="button" class="plain" data-provider="{{ provider }}">Continue with {{ provider | replace("-oauth2", "") | replace("-id", "") | replace("-", " ") | title }}</button>
+            {% endfor %}
+            {% if website_url %}<p class="note">No account yet? Create one at <a href="{{ website_url }}" target="_blank" rel="noopener noreferrer">{{ website_url }}</a>, then start again from the app.</p>{% endif %}
+        </form>
+
+        <form id="mfa" class="hidden">
+            <h1>Enter your code</h1>
+            <label for="code">Code from your authenticator app, or a backup code</label>
+            <input id="code" type="text" autocomplete="one-time-code" required>
+            <button type="submit">Continue</button>
+        </form>
+
+        <section id="consent" class="hidden">
+            <h1>Let <span class="client"></span> use <span id="server"></span>?</h1>
+            <p id="description"></p>
+            <p>It will act as you<span id="account"></span>, with your access, until you disconnect it.</p>
+            <p id="identity" class="warning"></p>
+            <p class="note">You will be sent to <strong id="redirect"></strong>.</p>
+            <button id="approve" type="button">Approve</button>
+            <button id="deny" type="button" class="plain">Deny</button>
+        </section>
+    </main>
+    {% if not error %}
+    <script nonce="{{ nonce }}">
+        const AUTH_PATH = {{ auth_path | tojson }};
+        const PAGE_URL = {{ page_url | tojson }};
+        const COOKIE_SESSION = {{ cookie_session | tojson }};
+        const KEY = "kirak_oauth_sign_in";
+        const query = new URLSearchParams(window.location.search);
+        // The request and the one-time code leave the address bar and history before anything else.
+        history.replaceState(null, "", window.location.pathname);
+
+        // What must survive the trip to a social provider; read once, then gone.
+        let saved = {};
+        try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (err) { saved = {}; }
+        sessionStorage.removeItem(KEY);
+
+        const oauthRequest = query.get("oauth_request") || saved.oauthRequest || "";
+        let accessToken = "";
+        let refreshToken = "";
+        let mfaToken = "";
+
+        function byId(id) { return document.getElementById(id); }
+
+        function fail(text) {
+            byId("error").textContent = text;
+            byId("error").classList.remove("hidden");
+        }
+
+        function show(id) {
+            for (const step of ["sign-in", "mfa", "consent"]) { byId(step).classList.toggle("hidden", step !== id); }
+            const field = id && byId(id).querySelector("input");
+            if (field) { field.focus(); }
+        }
+
+        async function call(method, path, body) {
+            const headers = {"Content-Type": "application/json"};
+            if (accessToken) { headers.Authorization = "Bearer " + accessToken; }
+            let response;
+            try {
+                response = await fetch(path, {method: method, headers: headers,
+                                              body: body ? JSON.stringify(body) : undefined});
+            } catch (err) {
+                return {ok: false, body: {message: "Could not reach the server. Please try again."}};
+            }
+            return {ok: response.ok, body: await response.json().catch(function () { return {}; })};
+        }
+
+        // Every way to sign in ends here: a session, an MFA step, or a refusal.
+        function signedIn(result, retryStep) {
+            if (result.ok) {
+                accessToken = result.body.data.accessToken;
+                refreshToken = result.body.data.refreshToken || "";
+                const user = result.body.data.user || {};
+                byId("account").textContent = user.email ? " (" + user.email + ")" : "";
+                show("consent");
+            } else if (result.body.error === "MFA_REQUIRED" && result.body.details && result.body.details.mfa_token) {
+                mfaToken = result.body.details.mfa_token;
+                show("mfa");
+            } else {
+                show(retryStep);
+                fail(result.body.message || "The sign-in did not work. Please try again.");
+            }
+        }
+
+        async function submit(form, work) {
+            const buttons = form.querySelectorAll("button");
+            byId("error").classList.add("hidden");
+            buttons.forEach(function (b) { b.disabled = true; });
+            try { await work(); } finally { buttons.forEach(function (b) { b.disabled = false; }); }
+        }
+
+        byId("sign-in").addEventListener("submit", function (event) {
+            event.preventDefault();
+            submit(event.target, async function () {
+                signedIn(await call("POST", AUTH_PATH + "/login",
+                                    {email: byId("email").value, password: byId("password").value}), "sign-in");
+            });
+        });
+
+        byId("mfa").addEventListener("submit", function (event) {
+            event.preventDefault();
+            submit(event.target, async function () {
+                signedIn(await call("POST", AUTH_PATH + "/mfa/challenge",
+                                    {mfa_token: mfaToken, code: byId("code").value}), "mfa");
+            });
+        });
+
+        function base64url(bytes) {
+            return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        }
+
+        async function socialSignIn(provider) {
+            const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+            sessionStorage.setItem(KEY, JSON.stringify({oauthRequest: oauthRequest, verifier: verifier}));
+            window.location.assign(AUTH_PATH + "/" + encodeURIComponent(provider) + "/login?" + new URLSearchParams({
+                redirect_to: PAGE_URL, code_challenge: base64url(new Uint8Array(digest)), code_challenge_method: "S256",
+            }));
+        }
+
+        document.querySelectorAll("[data-provider]").forEach(function (button) {
+            button.addEventListener("click", function () { socialSignIn(button.dataset.provider); });
+        });
+
+        function decide(approve) {
+            submit(byId("consent"), async function () {
+                const result = await call("POST", "/oauth/authorize/decision",
+                                          {oauth_request: oauthRequest, approve: approve});
+                // The session was only for this answer. A cookie session is the browser's own, and stays.
+                if (refreshToken) { await call("POST", AUTH_PATH + "/logout", {token: refreshToken}); }
+                refreshToken = "";
+                if (result.ok) {
+                    show("");
+                    window.location.assign(result.body.data.redirect);
+                } else {
+                    fail(result.body.message || "That did not work. Start again from the app.");
+                }
+            });
+        }
+        byId("approve").addEventListener("click", function () { decide(true); });
+        byId("deny").addEventListener("click", function () { decide(false); });
+
+        function describe(data) {
+            document.querySelectorAll(".client").forEach(function (el) { el.textContent = data.client.name; });
+            byId("server").textContent = data.server.name;
+            byId("description").textContent = data.server.description;
+            byId("redirect").textContent = data.redirect_is_local ? data.redirect_host + " (a program on this computer)"
+                                                                  : data.redirect_host;
+            const known = data.client.verified_host;
+            let text = known ? "This app is published by " + known + "."
+                             : "This app gave its own name, which nobody has checked.";
+            if (data.redirect_is_local) { text += " Any program on this computer could use that name."; }
+            byId("identity").textContent = text + " Approve only if you just started this yourself.";
+        }
+
+        async function start() {
+            const result = oauthRequest
+                ? await call("GET", "/oauth/authorize/request?" + new URLSearchParams({oauth_request: oauthRequest}))
+                : {ok: false, body: {message: "This sign-in link is incomplete. Start again from the app."}};
+            if (!result.ok) {
+                fail(result.body.message || "This sign-in request is not valid. Start again from the app.");
+                return;
+            }
+            describe(result.body.data);
+            if (query.get("code") && saved.verifier) {
+                signedIn(await call("POST", AUTH_PATH + "/token/exchange",
+                                    {code: query.get("code"), code_verifier: saved.verifier, redirect_to: PAGE_URL}),
+                         "sign-in");
+                return;
+            }
+            if (query.get("error")) {
+                show("sign-in");
+                fail(query.get("error_description") || "The sign-in did not work. Please try again.");
+                return;
+            }
+            const me = COOKIE_SESSION ? await call("GET", AUTH_PATH + "/me") : {ok: false};
+            if (me.ok) {
+                byId("account").textContent = me.body.data.email ? " (" + me.body.data.email + ")" : "";
+                show("consent");
+                return;
+            }
+            show("sign-in");
+        }
+        start();
+    </script>
+    {% endif %}
+</body>
+</html>

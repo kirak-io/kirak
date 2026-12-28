@@ -1,0 +1,46 @@
+{
+  "auth_tenant_members": {
+    "table": "auth_tenant_members",
+    "internal": false,
+    "soft_delete": false,
+    "tenant": "tenant_id",
+    "cache": {"enabled": false},
+    "schema": {
+      "user_id": {
+        "type": "uuid",
+        "required": true,
+        "foreign_key": true,
+        "relationship": {"model": "users", "foreign_key": "id"}
+      },
+      "tenant_id": {
+        "required": true,
+        "description": "The tenant the user belongs to. Its type is the type of the app's tenant columns."
+      },
+      "role": {
+        "type": "string",
+        "required": true,
+        "max_length": 64,
+        "description": "The user's role in this tenant, as the app names it (for example owner, member)."
+      },
+      "is_default": {
+        "type": "boolean",
+        "default": false,
+        "description": "The tenant a create uses when it names none."
+      }
+    },
+    "indexes": [
+      {"columns": ["tenant_id", "user_id"], "unique": true},
+      {"columns": ["user_id"]}
+    ],
+    "access": {
+      "fetch":   [{"role": "user"}, {"role": "admin"}, {"role": "system"}],
+      "search":  [{"role": "user"}, {"role": "admin"}, {"role": "system"}],
+      "count":   [{"role": "user"}, {"role": "admin"}, {"role": "system"}],
+      "exists":  [{"role": "user"}, {"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "admin"}, {"role": "system"}],
+      "update":  [{"role": "admin"}, {"role": "system"}],
+      "upsert":  [{"role": "admin"}, {"role": "system"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}]
+    }
+  }
+}

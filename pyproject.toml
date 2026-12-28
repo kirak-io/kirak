@@ -1,0 +1,431 @@
+# Kirak - Package Configuration
+# PyPI distribution name: kirak  ->  pip install kirak
+# For pip-installable distribution
+
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kirak"
+version = "1.0.0"
+description = "The open-source runtime for rapid API development. Built on FastAPI."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE.md", "NOTICE"]
+authors = [
+    {name = "Kirak Team", email = "admin@kirak.io"}
+]
+maintainers = [
+    {name = "Kirak Team", email = "admin@kirak.io"}
+]
+keywords = [
+    "fastapi",
+    "runtime",
+    "crud",
+    "authentication",
+    "backend",
+    "api",
+    "rest",
+    "orm",
+    "database"
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+dependencies = [
+    # FastAPI and ASGI server
+    "fastapi>=0.135.0,<0.144.0",  # 0.135 is the first on Starlette 1.x, which MCP SDK 2 (fastmcp-slim 4) needs
+    # Plain uvicorn: the [standard] extras (uvloop, httptools, watchfiles) have no Pyodide builds,
+    # so they would block installs on Pyodide. Projects from `kirak new` add them.
+    "uvicorn>=0.35.0,<1.0.0",
+
+    # Authentication & Security
+    "PyJWT>=2.10.0,<3.0.0",
+    "bcrypt>=4.3.0,<6.0.0",  # Pyodide ships only bcrypt 5
+    "cryptography>=42.0.0",  # For encryption/decryption
+    "pyotp>=2.9.0,<3.0.0",  # MFA (TOTP): auth always mounts its routes
+
+    # HTTP client (for social auth)
+    "httpx>=0.24.0,<1.0.0",
+
+    # Social auth (OAuth2/OIDC provider backends with PKCE and ID-token verification)
+    "social-auth-core>=6.2.0,<7.0.0",
+
+    # Validation
+    "pydantic>=2.11.0,<3.0.0",
+    "email-validator>=2.2.0",
+    "jsonschema>=4.18.0,<5.0.0",  # Config file validation; 4.18 adds referencing (local $ref)
+
+    # Configuration
+    "python-dotenv>=1.1.0",
+    "pydantic-settings>=2.10.0",
+
+    # GraphQL
+    "graphql-core>=3.2.6,<4",
+
+    # Auth pages (verify email, reset password) render Jinja2 templates
+    "jinja2>=3.1.0,<4.0.0",
+
+    # CLI. Not on Pyodide: rich, which typer pulls in, calls random at import, which a
+    # WebAssembly host may not allow at startup, and there is no CLI there.
+    "typer>=0.12.0,<1.0.0; sys_platform != 'emscripten'",
+    # The CLI's text output (labels, colour, tables); imported only when text is written.
+    "rich>=13.7.0; sys_platform != 'emscripten'",
+]
+
+[project.optional-dependencies]
+# Database drivers
+postgres = [
+    "asyncpg>=0.29.0,<1.0.0",  # Async PostgreSQL driver
+]
+mysql = [
+    "asyncmy>=0.2.10,<0.3.0",  # Async MySQL driver
+]
+all-databases = [
+    "asyncmy>=0.2.10,<0.3.0",  # MySQL
+    "asyncpg>=0.29.0,<1.0.0",  # PostgreSQL
+    # Use this only for CI/testing against multiple databases; pick postgres or mysql for production.
+]
+
+# Notification services
+notifications-ses = [
+    # AWS SES runs on Kirak's own AWS client (kirak/core/aws.py): no AWS package.
+    "jinja2>=3.1.0,<4.0.0",  # Template engine for custom emails
+]
+notifications-sns = [
+    # No extra dependencies -- AWS SNS runs on Kirak's own AWS client (kirak/core/aws.py).
+]
+# Integrations: no extra dependencies (httpx, social-auth-core and cryptography are core).
+# The extra exists so the module follows the same install pattern as the others.
+integrations = [
+]
+notifications-smtp = [
+    # No extra dependencies -- Python's smtplib is in the standard library.
+    # This extra exists so every provider follows the same install pattern.
+]
+notifications-twilio = [
+    "twilio>=9.0.0,<10.0.0",  # Twilio for SMS
+]
+notifications-apn = [
+    "aioapns>=3.0,<4.0",  # Apple Push Notification service for push notifications
+]
+
+# Payment gateways
+# Stripe and Stripe Connect need no extra: they call Stripe's REST API over kirak.core.http.
+payments-razorpay = [
+    "razorpay>=2.0.2,<3.0.0",
+]
+payments-square = [
+    "squareup>=40.0.0",
+]
+
+# AI module (pydantic-ai). Each provider extra includes it, so kirak[ai-openai] is enough.
+# Provider SDKs come through pydantic-ai-slim's own extras, so their versions are the ones
+# pydantic-ai supports (a separate pin fell behind: openai<2 while pydantic-ai needs >=3.8).
+# The floors exclude releases with reported advisories (tests/test_core/test_dependency_caps.py).
+# The harness pins pydantic-ai-slim exactly (0.77 -> 2.77) and has changed compaction behaviour
+# in a minor release before (0.57), so it is capped to one minor and raised by hand after
+# tests/test_ai/test_conversations.py passes on the new release.
+ai = [
+    "pydantic-ai-slim>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+]
+ai-anthropic = [
+    "pydantic-ai-slim[anthropic]>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+]
+ai-openai = [
+    "pydantic-ai-slim[openai]>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+]
+ai-google = [
+    "pydantic-ai-slim[google]>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+]
+ai-mcp = [
+    "pydantic-ai-slim[mcp]>=2.77.0,<3.0.0",
+]
+
+# Storage (file/image upload -- Local, AWS S3 and S3-compatible: Wasabi, R2, Spaces, Cubbit, OVHcloud, B2;
+# S3 and the S3-compatible providers run on Kirak's own AWS client, kirak/core/aws.py)
+storage = [
+    "Pillow>=10.0.0,<14.0.0",   # Image processing (compress, resize, thumbnails)
+    "python-multipart>=0.0.9",  # Required for FastAPI UploadFile / Form parsing
+]
+# Google Cloud Storage: includes the storage extra, so kirak[storage-gcs] is enough.
+storage-gcs = [
+    "Pillow>=10.0.0,<14.0.0",
+    "python-multipart>=0.0.9",
+    "google-cloud-storage>=2.18.0,<4.0.0",
+]
+# Azure Blob Storage: includes the storage extra, so kirak[storage-azure] is enough.
+storage-azure = [
+    "Pillow>=10.0.0,<14.0.0",
+    "python-multipart>=0.0.9",
+    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-identity>=1.17.0,<2.0.0",
+]
+
+# Vector store providers (Pinecone and the embedding providers use httpx -- no extras)
+vector-s3vectors = [
+    # No extra dependencies -- Amazon S3 Vectors runs on Kirak's own AWS client (kirak/core/aws.py).
+]
+
+# Redis -- rate limiting, token blacklist, OTP storage, and scheduler queue
+redis = [
+    "redis>=5.0.0,<6.0.0",       # Async Redis client for auth utilities
+]
+
+# MCP servers declared in mcp/*.json, served over Streamable HTTP to external AI agents
+mcp = [
+    "mcp>=2.2.0,<3.0.0",         # MCP Python SDK v2 (2026-07-28 spec: stateless HTTP, multi round-trip)
+]
+
+# Dev MCP server (`kirak dev mcp`) for coding agents on a developer's machine. Separate from
+# the runtime MCP module's extra above; both use the MCP Python SDK.
+dev-mcp = [
+    "mcp>=2.2.0,<3.0.0",         # MCPServer with tool annotations, stdio transport
+]
+
+# Scheduler backends (base scheduler uses existing DB -- zero extra deps)
+scheduler-redis = [
+    "redis>=5.0.0,<6.0.0",       # Redis sorted-set queue backend
+]
+scheduler-rabbitmq = [
+    "aio-pika>=9.0.0,<10.0.0",   # RabbitMQ queue backend
+]
+
+# Monitoring (RED metrics storage -- SQLite, isolated from the app's DB pool)
+monitoring = [
+    "aiosqlite>=0.19.0,<1.0.0",
+]
+
+# Convenience bundles (flattened -- self-referential extras require pip >=21.2
+# and may not work with all build backends)
+all-notifications = [
+    "jinja2>=3.1.0,<4.0.0",
+    "twilio>=9.0.0,<10.0.0",
+    "aioapns>=3.0,<4.0",
+]
+all-payments = [
+    "razorpay>=2.0.2,<3.0.0",
+    "squareup>=40.0.0",
+]
+all-storage = [
+    "Pillow>=10.0.0,<14.0.0",
+    "python-multipart>=0.0.9",
+    "google-cloud-storage>=2.18.0,<4.0.0",
+    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-identity>=1.17.0,<2.0.0",
+]
+all-ai = [
+    "pydantic-ai-slim[anthropic,openai,google]>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+]
+all-vector = [
+    # No vector provider needs a package of its own.
+]
+all-scheduler = [
+    "redis>=5.0.0,<6.0.0",       # scheduler-redis
+    "aio-pika>=9.0.0,<10.0.0",   # scheduler-rabbitmq
+]
+all = [
+    # Every extra, with both database drivers, so a project from `kirak new` starts on any engine.
+    "asyncmy>=0.2.10,<0.3.0",
+    "asyncpg>=0.29.0,<1.0.0",
+    "redis>=5.0.0,<6.0.0",
+    "jinja2>=3.1.0,<4.0.0",
+    "twilio>=9.0.0,<10.0.0",
+    "aioapns>=3.0,<4.0",
+    "razorpay>=2.0.2,<3.0.0",
+    "squareup>=40.0.0",
+    "pydantic-ai-slim[anthropic,openai,google,mcp]>=2.77.0,<3.0.0",
+    "pydantic-ai-harness>=0.77.0,<0.78.0",
+    "Pillow>=10.0.0,<14.0.0",
+    "python-multipart>=0.0.9",
+    "google-cloud-storage>=2.18.0,<4.0.0",
+    "azure-storage-blob[aio]>=12.20.0,<13.0.0",
+    "azure-identity>=1.17.0,<2.0.0",
+    "aio-pika>=9.0.0,<10.0.0",
+    "mcp>=2.2.0,<3.0.0",
+    "aiosqlite>=0.19.0,<1.0.0",
+]
+
+# Development dependencies
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "pytest-timeout>=2.3.0",
+    "pytest-xdist>=3.6.0",
+    "fakeredis[lua]>=2.20.0",
+    "aiosqlite>=0.19.0,<1.0.0",
+    "openapi-spec-validator>=0.7.0",
+    "python-multipart>=0.0.9",
+    "black>=24.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.8.0",
+    "pre-commit>=3.6.0",
+    # Not shipped and not imported by any provider: test_stripe_sdk_parity.py compares our form
+    # encoder against the SDK's. Pinned to 12.x because it reads a private encoder.
+    "stripe>=12.0.0,<13.0.0",
+]
+
+# Documentation dependencies
+docs = [
+    "mkdocs>=1.5.0,<2",
+    "mkdocs-material>=9.5.0",
+    "mkdocstrings[python]>=0.24.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/kirak-io/kirak"
+Documentation = "https://kirak.io/docs/"
+Repository = "https://github.com/kirak-io/kirak.git"
+Changelog = "https://github.com/kirak-io/kirak/blob/main/CHANGELOG.md"
+"Bug Tracker" = "https://github.com/kirak-io/kirak/issues"
+
+[project.scripts]
+kirak = "kirak.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]  # Changed from src/ to current directory
+include = ["kirak*"]
+exclude = ["tests*", "docs*", "examples*", "app*"]
+
+[tool.setuptools.package-data]
+# Include type hints marker, templates, and static assets
+kirak = [
+    "py.typed",
+    "ai/ai_models.json",
+    "auth/auth_models.json",
+    "auth/tenant_models.json",
+    "auth/templates/*.html",
+    "core/core_models.json",
+    "scheduler/scheduler_models.json",
+    "payments/payments_models.json",
+    "integrations/integrations_models.json",
+    "integrations/profiles/*.json",
+    "notifications/notification_models.json",
+    "schemas/*.json",
+    "core/templates/**/*",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py311", "py312", "py313", "py314", "py315"]
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  # directories
+  \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | build
+  | dist
+)/
+'''
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+]
+
+ignore = [
+    "E501",  # line too long (handled by black)
+    "B008",  # do not perform function calls in argument defaults
+]
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]  # Allow unused imports in __init__.py
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_any_generics = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+follow_imports = "normal"
+ignore_missing_imports = false
+
+[[tool.mypy.overrides]]
+module = [
+    "asyncmy.*",
+    "asyncpg.*",
+    "pyotp.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q --strict-markers --cov=kirak --cov-report=term-missing --cov-report=html"
+testpaths = ["tests"]
+markers = [
+    "integration: requires live database containers (docker-compose up)",
+    "stub_answers: the test's operations return stand-in answers, not checked against their declared result",
+]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["kirak"]
+omit = [
+    "*/tests/*",
+    "*/test_*.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+
+# Version file location
+[tool.setuptools.dynamic]
+# version = {attr = "kirak.__version__"}

@@ -1,0 +1,231 @@
+{
+  "users": {
+    "table": "users",
+    "internal": true,
+    "soft_delete": true,
+    "schema": {
+      "email":         {"type": "string",   "unique": true, "searchable": true},
+      "password":      {"type": "string"},
+      "first_name":    {"type": "string",   "searchable": true},
+      "last_name":     {"type": "string",   "searchable": true},
+      "phone_number":  {"type": "string",   "unique": true},
+      "role":          {"type": "string",   "required": true,  "default": "user", "max_length": 50, "pattern": "^(?!(?:system|guest)$)[a-z][a-z0-9_]*$", "description": "A role: user, admin, agent, or one of the app's own (lowercase letters, digits and _); never system or guest"},
+      "is_active":     {"type": "boolean",  "required": true,  "default": true},
+      "is_verified":   {"type": "boolean",  "required": true,  "default": false},
+      "last_login_at": {"type": "datetime"},
+      "device_token":  {"type": "string"},
+      "closed_at":     {"type": "datetime", "description": "When the account was closed; it cannot sign in"},
+      "purge_at":      {"type": "datetime", "description": "When a closed account's data is deleted (auth.account_close_window)"},
+      "closed_by":     {"type": "string", "max_length": 64, "description": "Who closed the account: the user's own id when they closed it themselves (they may reopen it), else the admin's id or system"}
+    },
+    "indexes": [{"columns": ["purge_at"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "agent"}, {"role": "*", "condition": "id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}, {"role": "guest"}],
+      "update":  [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "id = {user_id}"}],
+      "exists":  [{"role": "system"}, {"role": "guest"}],
+      "delete":  [{"role": "admin"}, {"role": "system"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}],
+      "fields": {
+        "email":         {"read": ["*"], "write": ["admin", "system"],
+                          "write_error": "The email cannot be changed here. Use POST /auth/email/change, which sends a verification link to the new address; the email changes when the link is opened."},
+        "phone_number":  {"read": ["*"], "write": ["admin", "system"],
+                          "write_error": "The phone number cannot be changed here. Use POST /auth/phone/request and /auth/phone/verify, which text a code to the new number."},
+        "password":      {"read": [],                            "write": ["system"]},
+        "role":          {"read": ["*"], "write": ["admin", "system"]},
+        "is_active":     {"read": ["*"], "write": ["admin", "system"]},
+        "is_verified":   {"read": ["*"], "write": ["admin", "system"]},
+        "last_login_at": {"read": ["*"], "write": ["system"]},
+        "device_token":  {"read": ["admin", "system"],           "write": ["system", "user"]},
+        "closed_at":     {"read": ["*"], "write": ["system"]},
+        "purge_at":      {"read": ["*"], "write": ["system"]},
+        "closed_by":     {"read": ["admin", "system"], "write": ["system"]}
+      }
+    }
+  },
+
+  "auth_tokens": {
+    "table": "auth_tokens",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "user_id":      {"type": "uuid",  "required": true},
+      "token_hash":   {"type": "string",   "required": true, "unique": true},
+      "token_type":   {"type": "string",   "required": true, "default": "refresh", "enum": ["refresh", "access", "password_reset", "api_key", "oauth_refresh"]},
+      "ip_address":   {"type": "string"},
+      "user_agent":   {"type": "string"},
+      "expires_at":   {"type": "datetime"},
+      "name":         {"type": "string"},
+      "key_prefix":   {"type": "string"},
+      "last_used_at": {"type": "datetime"},
+      "family_id":    {"type": "string"},
+      "rotated_at":   {"type": "datetime"},
+      "scopes":       {"type": "json"}
+    },
+    "indexes": [{"columns": ["user_id"]}, {"columns": ["family_id"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "token_hash": {"read": [], "write": ["system"]}
+      }
+    }
+  },
+
+  "auth_social": {
+    "table": "auth_social",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "provider":   {"type": "string",  "required": true},
+      "uid":        {"type": "string",  "required": true},
+      "user_id":    {"type": "uuid", "required": true},
+      "extra_data": {"type": "text"},
+      "key_id":     {"type": "string", "max_length": 8, "description": "The keyring key id that encrypted extra_data (kirak/core/crypto.py)"}
+    },
+    "indexes": [{"columns": ["user_id"]}, {"columns": ["provider", "uid"], "unique": true}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+
+  "auth_mfa": {
+    "table": "auth_mfa",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "user_id":        {"type": "uuid", "required": true},
+      "name":           {"type": "string", "required": true, "default": "Authenticator", "max_length": 64, "description": "The user's label for the authenticator, such as the phone it is on"},
+      "totp_secret":    {"type": "text"},
+      "key_id":         {"type": "string", "max_length": 8, "description": "The keyring key id that encrypted totp_secret (kirak/core/crypto.py)"},
+      "confirmed_at":   {"type": "datetime", "description": "When its first code was accepted; until then it does not sign in"},
+      "last_used_step": {"type": "integer", "required": true, "default": 0, "description": "The last TOTP time step accepted, so no code is accepted twice"},
+      "last_used_at":   {"type": "datetime"}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "totp_secret":  {"read": [], "write": ["system"]}
+      }
+    }
+  },
+
+  "auth_mfa_backup_codes": {
+    "table": "auth_mfa_backup_codes",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "user_id": {"type": "uuid", "required": true, "unique": true},
+      "codes":   {"type": "text", "required": true, "description": "JSON array of the SHA-256 hashes of the unused codes"}
+    },
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "upsert":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "codes": {"read": [], "write": ["system"]}
+      }
+    }
+  },
+
+  "auth_codes": {
+    "table": "auth_codes",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "channel":      {"type": "string",   "required": true, "max_length": 16, "description": "How the code was sent: sms or email"},
+      "destination":  {"type": "string",   "required": true, "description": "Where it was sent: an E.164 phone number, or a lower-case email address"},
+      "purpose":      {"type": "string",   "required": true, "max_length": 64, "description": "What the code is for: sign_in, link_phone, verify_email, step_up, or the app's own app:<name>"},
+      "user_id":      {"type": "uuid", "description": "The account the code belongs to; empty for a sign-in code"},
+      "otp_hash":     {"type": "string",   "required": true},
+      "attempts":     {"type": "integer",  "required": true, "default": 0, "description": "Codes tried against this one"},
+      "expires_at":   {"type": "datetime", "required": true},
+      "used_at":      {"type": "datetime"}
+    },
+    "indexes": [{"columns": ["destination", "purpose"]}, {"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "upsert":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "otp_hash": {"read": [], "write": ["system"]}
+      }
+    }
+  },
+
+  "auth_oauth_clients": {
+    "table": "auth_oauth_clients",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "name":          {"type": "string", "required": true, "max_length": 100, "description": "The client's own name for itself; not verified for a client that registered itself"},
+      "uri":           {"type": "string", "max_length": 500},
+      "redirect_uris": {"type": "json", "required": true},
+      "registered_by": {"type": "string", "required": true, "enum": ["self", "admin"]},
+      "last_used_at":  {"type": "datetime", "description": "When it last got tokens; a client that registered itself and never did is deleted after 30 days"}
+    },
+    "indexes": [{"columns": ["registered_by", "last_used_at"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+
+  "auth_oauth_grants": {
+    "table": "auth_oauth_grants",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "family_id": {"type": "string", "required": true, "unique": true, "max_length": 36, "description": "The family_id of its refresh tokens in auth_tokens"},
+      "user_id":      {"type": "uuid", "required": true},
+      "client_id":    {"type": "string", "required": true, "max_length": 500, "description": "An auth_oauth_clients id, or the URL of the client's metadata document"},
+      "client_name":  {"type": "string", "required": true, "max_length": 100},
+      "client_uri":   {"type": "string", "max_length": 500},
+      "server":       {"type": "string", "required": true, "description": "The MCP server it opens"},
+      "scope":        {"type": "string", "required": true},
+      "last_used_at": {"type": "datetime", "description": "When the client last got tokens"}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+
+  "auth_token_blacklist": {
+    "table": "auth_token_blacklist",
+    "id_type": "integer",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "jti":        {"type": "string",   "required": true, "unique": true, "max_length": 255},
+      "expires_at": {"type": "datetime", "required": true}
+    },
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "jti": {"read": [], "write": ["system"]}
+      }
+    }
+  }
+}

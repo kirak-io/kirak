@@ -1,0 +1,71 @@
+{
+  "integration_webhook_events": {
+    "table": "integration_webhook_events",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "integration": {"type": "string", "required": true, "max_length": 64, "description": "The instance name in kirak.json"},
+      "delivery_id": {"type": "string", "required": true, "max_length": 255, "description": "The provider's delivery id, or a digest of the body"},
+      "event": {"type": "string", "max_length": 255, "description": "The event name, such as issues.opened"},
+      "connection_id": {"type": "uuid", "description": "The connection the event belongs to, when one matches"},
+      "status": {"type": "string", "required": true, "default": "processing", "enum": ["processing", "processed", "failed", "skipped"], "description": "processing (a run holds the lease), processed, failed (retried until max attempts), skipped (no handler was registered)"},
+      "attempts": {"type": "integer", "required": true, "default": 0, "description": "Handler runs"},
+      "lease_until": {"type": "datetime", "description": "processing: until when the run holds the event; failed: when it may be retried"},
+      "last_error": {"type": "string", "max_length": 64, "description": "The exception type of the last failed handler"},
+      "payload": {"type": "json", "description": "The event's body, kept for the retention period"},
+      "received_at": {"type": "datetime", "required": true, "description": "When the delivery arrived"}
+    },
+    "indexes": [
+      {"columns": ["integration", "delivery_id"], "unique": true},
+      {"columns": ["received_at"]},
+      {"columns": ["status", "lease_until"]}
+    ],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "count":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  },
+  "integration_connections": {
+    "table": "integration_connections",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "integration":         {"type": "string",   "required": true, "max_length": 64, "description": "The instance name in kirak.json"},
+      "user_id":             {"type": "uuid",  "foreign_key": true, "relationship": {"model": "users", "foreign_key": "id"}, "description": "The user who connected; empty for the app token of a client_credentials instance"},
+      "account_id":          {"type": "string",   "required": false, "default": "", "max_length": 255, "description": "The provider's id for the account; empty for an api_key"},
+      "account_label":       {"type": "string",   "max_length": 255, "description": "Shown in the UI: login, email or workspace name"},
+      "status":              {"type": "string",   "required": true, "default": "active", "enum": ["active", "needs_reauth", "revoked"]},
+      "scopes":              {"type": "text",     "description": "The scopes the provider granted, space separated"},
+      "credentials":         {"type": "text",     "description": "Encrypted JSON: tokens or the api_key. Never returned by a route"},
+      "connection_values":   {"type": "json",     "description": "Non-secret values the URLs are built from, keyed like the profile's connection section"},
+      "key_id":              {"type": "string",   "max_length": 8, "description": "The keyring key that encrypted credentials (kirak/core/crypto.py)"},
+      "expires_at":          {"type": "datetime", "description": "Access token expiry, in clear for refresh and listing"},
+      "refresh_expires_at":  {"type": "datetime", "description": "When the refresh token lapses, when the provider says or the profile knows; reported, not enforced"},
+      "sites":               {"type": "json",     "description": "Every site the token reaches (id, label, the connection values each sets), for a profile with a sites section"},
+      "site_id":             {"type": "string",   "max_length": 255, "description": "The active site's id; its values are in connection_values"},
+      "version":             {"type": "integer",  "required": true, "default": 1, "description": "Bumped on every credentials write"},
+      "refresh_lease_until": {"type": "datetime", "required": true, "default": "1970-01-01T00:00:00", "description": "Refresh lease; the epoch means free"},
+      "last_error":          {"type": "string",   "max_length": 64, "description": "Problem code of the last failed refresh or call"},
+      "last_used_at":        {"type": "datetime"},
+      "refreshed_at":        {"type": "datetime"}
+    },
+    "indexes": [
+      {"columns": ["integration", "user_id", "account_id"], "unique": true},
+      {"columns": ["user_id", "integration"]},
+      {"columns": ["status", "expires_at"]}
+    ],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "count":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "update":  [{"role": "system"}],
+      "destroy": [{"role": "system"}],
+      "fields": {
+        "credentials": {"read": [], "write": ["system"]}
+      }
+    }
+  }
+}

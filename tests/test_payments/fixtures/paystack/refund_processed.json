@@ -1,0 +1,7 @@
+{
+  "headers": {
+    "x-paystack-signature": "a13e1676f74f69f75726f3e2c9eb0c40ce272d04ee613775901b9ecf6454f8cdb1f0e6ab791a5a0ced95313c87380204698191baa60d5bc688ed199f13e6362c",
+    "content-type": "application/json"
+  },
+  "body": "{\"event\":\"refund.processed\",\"data\":{\"status\":\"processed\",\"transaction_reference\":\"T2154954_412829_3be32076_6lcg3\",\"refund_reference\":\"132013318360\",\"amount\":\"5000\",\"currency\":\"NGN\",\"processor\":\"mpgs_zen\",\"customer\":{\"first_name\":\"Damilola\",\"last_name\":\"Kwabena\",\"email\":\"damilola@email.com\"},\"integration\":412829,\"domain\":\"live\"}}"
+}

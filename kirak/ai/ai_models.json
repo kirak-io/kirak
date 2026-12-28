@@ -1,0 +1,39 @@
+{
+  "ai_conversations": {
+    "table": "ai_conversations",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "conversation_id": {"type": "string",   "required": true, "unique": true, "max_length": 255},
+      "user_id":         {"type": "uuid"},
+      "messages":        {"type": "text",     "required": true},
+      "expires_at":      {"type": "datetime", "required": true}
+    },
+    "indexes": [{"columns": ["user_id"]}],
+    "access": {
+      "fetch":   [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "search":  [{"role": "admin"}, {"role": "system"}],
+      "create":  [{"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "update":  [{"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}],
+      "destroy": [{"role": "admin"}, {"role": "system"}, {"role": "*", "condition": "user_id = {user_id}"}]
+    }
+  },
+  "ai_approvals": {
+    "table": "ai_approvals",
+    "internal": true,
+    "soft_delete": false,
+    "schema": {
+      "approval_id": {"type": "string",   "required": true, "unique": true, "max_length": 64},
+      "user_id":     {"type": "uuid"},
+      "agent_name":  {"type": "string",   "max_length": 255},
+      "state":       {"type": "text",     "required": true},
+      "expires_at":  {"type": "datetime", "required": true}
+    },
+    "indexes": [{"columns": ["user_id"]}, {"columns": ["expires_at"]}],
+    "access": {
+      "fetch":   [{"role": "system"}],
+      "create":  [{"role": "system"}],
+      "destroy": [{"role": "system"}]
+    }
+  }
+}

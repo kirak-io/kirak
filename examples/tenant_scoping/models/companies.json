@@ -1,0 +1,19 @@
+{
+  "table": "companies",
+  "tenant": {"self": true, "creator_role": "owner"},
+  "soft_delete": true,
+  "schema": {
+    "name": {"type": "string", "max_length": 100, "required": true, "label": "Name"}
+  },
+  "indexes": [{"columns": ["created_at"]}],
+  "access": {
+    "fetch":   [{"role": "user"}, {"role": "system"}],
+    "search":  [{"role": "user"}, {"role": "system"}],
+    "count":   [{"role": "user"}, {"role": "system"}],
+    "create":  [{"role": "user"}, {"role": "system"}],
+    "update":  [{"role": "user", "tenant_roles": ["owner"]}, {"role": "system"}],
+    "delete":  [{"role": "user", "tenant_roles": ["owner"]}, {"role": "system"}],
+    "restore": [{"role": "system"}],
+    "destroy": [{"role": "system"}]
+  }
+}
