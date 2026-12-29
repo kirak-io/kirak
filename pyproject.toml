@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kirak"
-version = "1.0.0"
+version = "1.1.0"
 description = "The open-source runtime for rapid API development. Built on FastAPI."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,6 +1,6 @@
 # API Stability
 
-Kirak follows [semantic versioning](https://semver.org/). From 1.0.0, a minor or patch release
+Kirak follows [semantic versioning](https://semver.org/). From 1.1.0, a minor or patch release
 does not rename, remove or change the behaviour of anything in the public API; that waits for the
 next major version.
 

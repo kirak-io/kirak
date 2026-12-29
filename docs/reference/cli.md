@@ -4,7 +4,7 @@ The `kirak` command-line interface provides tools for project scaffolding, fact 
 
 ```bash
 kirak --help
-kirak --version    # prints e.g. "kirak 1.0.0"
+kirak --version    # prints e.g. "kirak 1.1.0"
 ```
 
 ---
@@ -15,7 +15,7 @@ Every `kirak` command supports a `--json` flag designed specifically for automat
 
 ```json
 {
-  "kirak_version": "1.0.0",
+  "kirak_version": "1.1.0",
   "command": "validate",
   "ok": true,
   "data": {
@@ -231,7 +231,7 @@ kirak info --dir ../other-project
 As text it is a key/value block (`none` dimmed on a terminal); warnings with one code print once, with their count:
 
 ```text
-Kirak 1.0.0
+Kirak 1.1.0
 Project:    /home/me/my-api
 Manifest:   kirak.json
 Modules:    payments

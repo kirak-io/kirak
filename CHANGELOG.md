@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-28
+## [1.1.0] - 2026-12-29
 
 The first public release. [API Stability](docs/reference/api-stability.md) says what the public
 API is and what a version number promises.

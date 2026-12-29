@@ -414,7 +414,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 
 dependencies = [
-    "{kirak}>=1.0.0",
+    "{kirak}>=1.1.0",
     "uvicorn[standard]>=0.35.0",
     "python-dotenv>=1.1.0",
 ]

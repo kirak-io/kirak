@@ -249,7 +249,7 @@ If publishing a reusable package (e.g. `kirak-cloudflare-r2`), declare the provi
 name = "kirak-cloudflare-r2"
 version = "0.1.0"
 dependencies = [
-    "kirak>=1.0.0",
+    "kirak>=1.1.0",
     "boto3>=1.34.0",
 ]
 
