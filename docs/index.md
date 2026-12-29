@@ -30,7 +30,7 @@ Define your database schema in JSON. Kirak generates the REST API, handles datab
 pip install 'kirak[postgres]'          # or [mysql]; plain kirak for SQLite
 kirak new my-api --database postgres  # or mysql; without --database, SQLite
 cd my-api
-pip install -e .                      # the project's dependencies, driver included
+pip install .                         # the project's dependencies, driver included
 # .env has generated development secrets; add the database password as DB_PASSWORD
 createdb my_api                       # MySQL: CREATE DATABASE my_api; SQLite: nothing to do
 kirak db makemigrations

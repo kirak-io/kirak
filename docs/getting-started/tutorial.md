@@ -70,21 +70,21 @@ Scaffold a new project using `kirak new`. Use the `--database` flag to pre-confi
 ```bash
 kirak new task-api
 cd task-api
-pip install -e .
+pip install .
 ```
 
 **PostgreSQL:**
 ```bash
 kirak new task-api --database postgres
 cd task-api
-pip install -e .
+pip install .
 ```
 
 **MySQL:**
 ```bash
 kirak new task-api --database mysql
 cd task-api
-pip install -e .
+pip install .
 ```
 
 You now have a clean project structure:

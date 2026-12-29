@@ -69,7 +69,7 @@ Common errors, root causes, and verified fixes across the Kirak runtime.
 * **Fix:** Recreate your virtual environment under your trusted user profile directory:
   ```powershell
   python -m venv C:\Users\<Username>\venvs\<ProjectName>
-  C:\Users\<Username>\venvs\<ProjectName>\Scripts\pip.exe install -e .
+  C:\Users\<Username>\venvs\<ProjectName>\Scripts\pip.exe install .
   ```
 
 ---

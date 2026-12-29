@@ -19,7 +19,7 @@ def test_a_project_that_asks_for_the_driver_is_told_to_install_itself(tmp_path, 
     _project(tmp_path, monkeypatch, ["kirak[ai, mysql]>=0.1"])
     message = missing_driver_message("MySQL", "asyncmy", "mysql")
     assert "asyncmy" in message
-    assert "pip install -e ." in message and "kirak[mysql]" in message
+    assert "pip install ." in message and "kirak[mysql]" in message
 
 
 def test_without_it_the_extra_is_named(tmp_path, monkeypatch):
@@ -49,7 +49,7 @@ def test_the_factory_raises_it(tmp_path, monkeypatch, db_type, module, extra):
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", no_driver)
-    with pytest.raises(ImportError, match=r"pip install -e \."):
+    with pytest.raises(ImportError, match=r"pip install \."):
         create_database_driver(db_type, {})
 
 

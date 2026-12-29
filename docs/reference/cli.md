@@ -173,7 +173,7 @@ It prints the files it created, then an `ok` line and the next commands to run:
 ok     Created project my-api in /home/me/my-api
        Next steps:
          cd my-api
-         pip install -e .         # Kirak with the sqlite driver, uvicorn, python-dotenv
+         pip install .            # Kirak with the sqlite driver, uvicorn, python-dotenv
          kirak db makemigrations  # writes the first migration
          kirak db migrate         # applies it to the database
          kirak run                # serves the API at http://127.0.0.1:8000, restarting on changes

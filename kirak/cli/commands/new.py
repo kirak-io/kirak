@@ -234,7 +234,7 @@ this project and the installed Kirak version: ask it instead of guessing.
 Use the `kirak` of this project's virtual environment, so the facts match the
 Kirak version the project runs on: `.venv/bin/kirak` (Windows:
 `.venv\\Scripts\\kirak.exe`). Without a `.venv`: `python -m venv .venv`, then
-`.venv/bin/pip install -e .`. Commands work from any directory in the project.
+`.venv/bin/pip install .`. Commands work from any directory in the project.
 
 ## Files
 
@@ -497,7 +497,7 @@ def _kirak_requirement(database: str) -> str:
     return f"kirak[{pip_extra}]" if pip_extra else "kirak"
 
 
-# PEP 508 project names: the name goes into pyproject.toml, which `pip install -e .` reads.
+# PEP 508 project names: the name goes into pyproject.toml, which `pip install .` reads.
 _PROJECT_NAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$", re.ASCII)
 _PROJECT_NAME_RULE = "letters, digits, '-', '_' and '.', starting and ending with a letter or digit"
 
@@ -600,7 +600,7 @@ def scaffold_project(project_name: Optional[str], directory: Optional[str] = Non
         typer.echo(f"Kept existing {path.relative_to(root).as_posix()}")
     typer.echo("")
     steps = [] if here else [f"cd {project_name}"]
-    steps.append(f"pip install -e .         # Kirak with the {database} driver, uvicorn, python-dotenv")
+    steps.append(f"pip install .            # Kirak with the {database} driver, uvicorn, python-dotenv")
     if database != "sqlite":
         steps.append("# put the database user's password in .env as DB_PASSWORD")
         steps.append(f"# create the database on your server: CREATE DATABASE {kirak_cfg['database']['name']};")

@@ -30,7 +30,7 @@ def missing_driver_message(engine: str, package: str, extra: str) -> str:
     message = f"{engine} support requires the {package} package. "
     if extra in _project_kirak_extras():
         return message + (f"This project's pyproject.toml asks for kirak[{extra}]: run "
-                          f"`pip install -e .` in the project directory.")
+                          f"`pip install .` in the project directory.")
     return message + f'Install it with: pip install "kirak[{extra}]"'
 
 
@@ -40,7 +40,7 @@ def blocked_driver_message(engine: str, package: str) -> str:
         f"{engine} support requires {package}, which is installed but its compiled extension "
         f"(.pyd) was blocked by Windows Application Control (AppLocker or WDAC). "
         f"Move your virtual environment to a user-profile path that the policy trusts "
-        f"(e.g. C:\\Users\\<name>\\venvs\\<project>), then run `pip install -e .` there."
+        f"(e.g. C:\\Users\\<name>\\venvs\\<project>), then run `pip install .` there."
     )
 
 

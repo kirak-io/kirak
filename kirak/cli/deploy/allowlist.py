@@ -34,7 +34,7 @@ _EXCLUDED_DIRS = frozenset({
     ".tox",
 })
 
-# A local `pip install -e .` makes <name>.egg-info/
+# A local `pip install .` makes <name>.egg-info/
 _PACKAGING_SUFFIX = ".egg-info"
 
 # Code, config, templates and text the app may read at run time; anything else (compiled

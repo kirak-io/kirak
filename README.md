@@ -9,6 +9,7 @@ The agent-first backend runtime for Python and FastAPI.
 [![CI](https://github.com/kirak-io/kirak/actions/workflows/ci.yml/badge.svg)](https://github.com/kirak-io/kirak/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://github.com/kirak-io/kirak/blob/main/LICENSE.md)
 [![Documentation](https://img.shields.io/badge/docs-kirak.io-blue.svg)](https://kirak.io/docs/)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2.svg?logo=discord&logoColor=white)](https://discord.gg/49s5hkVTJu)
 
 Kirak is an open-source FastAPI backend runtime, built for the agentic era. You or your coding agent declare the data model, access rules, and modules in a few JSON files, and Kirak serves the whole backend live: REST & GraphQL API, auth, row-level security, payments, storage and more.
 
@@ -217,7 +218,7 @@ Requires Python 3.11+.
 pip install kirak
 kirak new my-api
 cd my-api
-pip install -e .
+pip install .
 
 kirak db makemigrations
 kirak db migrate
@@ -230,7 +231,7 @@ kirak run
 pip install "kirak[postgres]"   # or "kirak[mysql]"
 kirak new my-api --database postgres   # or --database mysql
 cd my-api
-pip install -e .
+pip install .
 
 # Put the database user's password in .env as DB_PASSWORD
 
@@ -330,6 +331,7 @@ Contributions are welcome. The [Contributing Guide](https://github.com/kirak-io/
 
 - **Bugs and feature requests:** open a [GitHub issue](https://github.com/kirak-io/kirak/issues). For anything bigger than a small fix, open an issue first so we can agree on the approach.
 - **Questions and ideas:** use [GitHub Discussions](https://github.com/kirak-io/kirak/discussions).
+- **Community chat:** join the [Kirak Discord](https://discord.gg/49s5hkVTJu).
 - **Sign your commits:** every commit needs a DCO sign-off (`git commit -s`). A bot checks each pull request.
 - **Security issues:** don't open a public issue. Report them privately as described in [SECURITY.md](https://github.com/kirak-io/kirak/blob/main/SECURITY.md).
 

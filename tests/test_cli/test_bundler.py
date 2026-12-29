@@ -358,7 +358,7 @@ def test_a_bundle_that_cannot_be_written_leaves_no_temp_folder(tmp_path, monkeyp
 
 
 def test_bundled_files_leaves_out_packaging_metadata(tmp_path):
-    """pip install -e . makes it; the .gitignore of `kirak new` lists it."""
+    """pip install . makes it; the .gitignore of `kirak new` lists it."""
     (tmp_path / "main.py").write_text("x = 1", encoding="utf-8")
     (tmp_path / "demo.egg-info").mkdir()
     (tmp_path / "demo.egg-info" / "SOURCES.txt").write_text("main.py", encoding="utf-8")

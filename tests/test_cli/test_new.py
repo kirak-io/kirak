@@ -243,7 +243,7 @@ class TestScaffold:
 
     @pytest.mark.parametrize("name", ["bad name!", "my app", "_app", "app.", "caf\u00e9"])
     def test_a_name_that_is_not_a_package_name_is_refused(self, tmp_path, monkeypatch, name):
-        # The name becomes pyproject.toml's name, and `pip install -e .` refuses an invalid one.
+        # The name becomes pyproject.toml's name, and `pip install .` refuses an invalid one.
         monkeypatch.chdir(tmp_path)
         result = run_cli(["new", name])
         assert result.exit_code == output.EXIT_USAGE
@@ -325,7 +325,7 @@ class TestDatabase:
         # Without packages = [], setuptools refuses the flat layout (src/, models/, migrations/).
         assert "[tool.setuptools]\npackages = []\n" in (tmp_path / "demo" / "pyproject.toml").read_text(encoding="utf-8")
         steps = result.stdout.split("Next steps:")[1].splitlines()
-        assert steps[2].strip().startswith("pip install -e .")
+        assert steps[2].strip().startswith("pip install .")
 
 
 class TestHere:

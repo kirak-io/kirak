@@ -92,21 +92,21 @@ The `kirak new` command scaffolds a complete project directory. Specify your tar
 ```bash
 kirak new my-api
 cd my-api
-pip install -e .
+pip install .
 ```
 
 **PostgreSQL:**
 ```bash
 kirak new my-api --database postgres
 cd my-api
-pip install -e .
+pip install .
 ```
 
 **MySQL:**
 ```bash
 kirak new my-api --database mysql
 cd my-api
-pip install -e .
+pip install .
 ```
 
 The scaffold creates the following structure:
