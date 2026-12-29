@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-29
+
+### Fixed
+- **License text.** `LICENSE.md` is now the official Apache License 2.0 text. The file shipped with 1.1.0 had missing and reworded passages. The license itself has not changed: Kirak is Apache 2.0.
+
 ## [1.1.0] - 2026-12-29
 
 The first public release. [API Stability](docs/reference/api-stability.md) says what the public

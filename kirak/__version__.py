@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Sizmic Limited. All rights reserved.
 """Kirak version information."""
 
-__version__ = "1.1.0"
-__version_info__ = (1, 1, 0)
+__version__ = "1.1.1"
+__version_info__ = (1, 1, 1)
 __title__ = "kirak"
 __description__ = "The open-source runtime for rapid API development. Built on FastAPI."
 __author__ = "Sizmic Limited"
