@@ -1,3 +1,12 @@
+<p align="center">
+  <a href="https://kirak.io">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kirak-io/kirak/main/.github/assets/kirak-wordmark-white.svg">
+      <img alt="Kirak" src="https://raw.githubusercontent.com/kirak-io/kirak/main/.github/assets/kirak-wordmark-black.svg" width="280">
+    </picture>
+  </a>
+</p>
+
 # Kirak
 
 **Vibe-code the frontend. Declare the backend.**
@@ -322,6 +331,15 @@ python basic_setup.py
 | [`custom_module.py`](https://github.com/kirak-io/kirak/blob/main/examples/custom_module.py) | Build and register your own Kirak module |
 
 The [full list](https://github.com/kirak-io/kirak/blob/main/examples/README.md) also covers notifications, storage, the scheduler, multi-database setups, and custom payment, storage, email, chat, queue, and vector providers.
+
+---
+
+## Related Repositories
+
+| Repository | What it is |
+|---|---|
+| [kirak-agent-kit](https://github.com/kirak-io/kirak-agent-kit) | Plugins that teach AI coding tools (Claude Code, Codex, GitHub Copilot and more) to build Kirak backends |
+| [kirak-integration-profiles](https://github.com/kirak-io/kirak-integration-profiles) | The catalog of community integration profiles for the [Integrations module](https://kirak.io/docs/modules/integrations/) |
 
 ---
 
