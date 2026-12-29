@@ -130,7 +130,7 @@ Below is a fully populated `kirak.json` manifest illustrating all supported conf
 ```json
 {
   "$schema": ".kirak/manifest.schema.json",
-  "kirak_version": "1.1.0",
+  "kirak_version": "1.1.1",
   "version": "1.0.0",
   "title": "Production API",
   "description": "High-performance enterprise REST API powered by Kirak",
