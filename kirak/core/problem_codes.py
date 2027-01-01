@@ -38,6 +38,9 @@ PROBLEM_CODES: Dict[str, Tuple[str, str]] = {
     "upgrade_needs_human": ("upgrade, upgrade check", "An upgrade step found something it does not change itself, such as a Python hook; the message says what to do (warning)."),
     "upgrade_file_unreadable": ("upgrade, upgrade check", "A project JSON file is not valid JSON, so no upgrade step runs and nothing is written."),
 
+    # kirak gen types
+    "types_stale": ("gen types --check", "The generated types file is missing or does not match the project: run `kirak gen types --out FILE`."),
+
     # kirak db status
     "migration_pending": ("db status", "A migration file is not applied yet (warning)."),
     "migration_modified": ("db status, db migrate, migration-pending", "A migration file changed after it was applied. `kirak db migrate` refuses to run, applying nothing: put the file back as it was applied and write the change as a new migration."),

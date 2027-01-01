@@ -18,12 +18,12 @@ pip install "kirak"
 
 ### Step 1: Obtain API Keys
 In the [Airwallex Web App](https://www.airwallex.com/app):
-1. Navigate to **Developer** $\rightarrow$ **API Keys**.
+1. Navigate to **Developer** -> **API Keys**.
 2. Copy your **Client ID**.
 3. Generate and copy an **API Key**.
 
 ### Step 2: Configure Webhooks
-In **Developer** $\rightarrow$ **Webhooks**:
+In **Developer** -> **Webhooks**:
 1. Add a notification URL: `https://your-domain.com/payments/webhook/airwallex`.
 2. Subscribe to:
    - `payment_link.paid`

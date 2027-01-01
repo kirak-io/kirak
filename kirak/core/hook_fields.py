@@ -16,10 +16,25 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, FrozenSet, Iterator
 
+from .exceptions import ValidationError
+
 _WRITTEN: ContextVar[FrozenSet[str]] = ContextVar("kirak_hook_written_fields", default=frozenset())
 
 # Operations whose before-hook may fill in fields of the record being written.
 WRITE_OPERATIONS = frozenset({"create", "update", "upsert"})
+
+
+def with_data(payload: Any) -> Any:
+    """The payload with a "data" a before-hook can read: {} when the caller sent none. The
+    operation then answers for the empty record; anything but a record or a list is refused."""
+    if not isinstance(payload, dict):
+        return payload
+    data = payload.get("data")
+    if data is None:
+        return {**payload, "data": {}}
+    if not isinstance(data, (dict, list)):
+        raise ValidationError("'data' must be an object of field values, or a list of them", field="data")
+    return payload
 
 
 def snapshot(payload: Any) -> Any:

@@ -37,8 +37,8 @@ class PineconeStoreProvider(VectorStoreProvider):
     Config keys: api_key is a secret read from env (KIRAK_VECTOR_STORE_<INSTANCE>_API_KEY);
     cloud and region for new indexes (default aws / us-east-1); api_version (default 2026-04);
     batch_size (vectors per upsert and ids per fetch/delete request, default 100, at most 1000);
-    ready_timeout (seconds create_index waits for the new index to become ready, default 120,
-    0 to not wait); max_retries (default 3); timeout (seconds per request, default 30).
+    ready_timeout (seconds create_index waits for the new index to become ready, and delete_index
+    for it to be gone, default 120, 0 to not wait); max_retries (default 3); timeout (seconds per request, default 30).
     """
 
     TYPE_NAME = "pinecone"
@@ -88,6 +88,7 @@ class PineconeStoreProvider(VectorStoreProvider):
     async def delete_index(self, name: str) -> None:
         await self._control(name, "DELETE")
         self._hosts.pop(name, None)
+        await self._wait_until_deleted(name)
 
     async def list_indexes(self) -> List[Dict[str, Any]]:
         body = await self._request("GET", f"{CONTROL_URL}/indexes")
@@ -114,6 +115,20 @@ class PineconeStoreProvider(VectorStoreProvider):
             waited += READY_POLL_SECONDS
             raw = await self._control(name, "GET")
         return self._describe(raw)
+
+    async def _wait_until_deleted(self, name: str) -> None:
+        """Poll describe until Pinecone's background deletion finishes, so recreating the name
+        right away does not fail with VECTOR_INDEX_EXISTS."""
+        waited = 0.0
+        while waited < self.ready_timeout:
+            try:
+                await self._control(name, "GET")
+            except KirakException as exc:
+                if exc.code == "VECTOR_INDEX_NOT_FOUND":
+                    return
+                raise
+            await _http._sleep(READY_POLL_SECONDS)
+            waited += READY_POLL_SECONDS
 
     def _describe(self, raw: Dict[str, Any]) -> Dict[str, Any]:
         if raw.get("host"):

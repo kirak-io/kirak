@@ -1,6 +1,7 @@
 {
   "version": "1.0.0",
   "title": "Kirak Examples",
+  "base_url": "http://localhost:8000",
   "log_level": "INFO",
 
   "database": {

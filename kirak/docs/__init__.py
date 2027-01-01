@@ -8,7 +8,9 @@ A running Kirak app describing its own HTTP API.
     views.py      its ?role= and ?models= views, cached, with ETags
     openapi.py    the per-model openapi.json
     offline.py    a project's module endpoints from its files, without starting it (Studio)
+    client_types.py   what a typed client needs to know, and
+    typescript.py     that as TypeScript (kirak gen types)
 
-Both renderers read one ApiSurface, so they cannot disagree. It describes the routes and
+The renderers read one ApiSurface, so they cannot disagree. It describes the routes and
 models of a built app: a started one, or for offline.py one built without I/O.
 """

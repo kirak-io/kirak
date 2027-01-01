@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 Sizmic Limited. All rights reserved.
 """
-GET /docs and its narrower views: ?role=<role> and ?models=a,b.
+GET /docs and its narrower views: ?role=<role> and ?models=a,b. And GET /types.ts.
 
 The full document is rendered once at startup; a view is rendered on first request and kept
 in a bounded cache. Each body comes with an ETag, so a caller that already has it gets 304.
@@ -24,6 +24,18 @@ _CACHED_VIEWS = 64
 
 def _etag(body: str) -> str:
     return '"' + hashlib.sha256(body.encode("utf-8")).hexdigest()[:16] + '"'
+
+
+def client_types(app: Any, surface: ApiSurface, register: bool) -> Tuple[str, str]:
+    """(TypeScript, etag): the running app's types for a client, as `kirak gen types` writes them."""
+    from kirak.docs.offline import describe_built
+    from kirak.docs.typescript import typescript
+
+    # Routes left out of openapi.json are not in the surface
+    custom = [{"method": method, "path": endpoint.path, "body": endpoint.body, "hidden": False}
+              for endpoint in surface.custom for method in endpoint.method.split(",")]
+    body = typescript(describe_built(app, surface, custom), register)
+    return body, _etag(body)
 
 
 class DocsViews:

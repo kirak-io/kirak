@@ -166,3 +166,24 @@ def test_where_the_handler_reads_its_arguments(tmp_path):
 def test_a_file_that_does_not_parse_is_skipped(tmp_path):
     _write(tmp_path, "broken.py", "def (:\n")
     assert code_routes(tmp_path) == {"routes": [], "not_found": []}
+
+
+def test_a_route_left_out_of_openapi_is_marked_hidden(tmp_path):
+    _write(tmp_path, "main.py", """
+        from fastapi import APIRouter, FastAPI
+        app = FastAPI()
+        internal = APIRouter(prefix="/internal", include_in_schema=False)
+
+        @app.get("/health", include_in_schema=False)
+        async def health(): ...
+
+        @app.get("/ping")
+        async def ping(): ...
+
+        @internal.get("/stats")
+        async def stats(): ...
+
+        app.include_router(internal)
+    """)
+    assert {r["path"]: r["hidden"] for r in code_routes(tmp_path)["routes"]} == {
+        "/health": True, "/ping": False, "/internal/stats": True}

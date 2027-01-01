@@ -243,15 +243,15 @@ Apple uses a unique flow with strict requirements:
 
 ---
 
-## Verifying Social Credentials via CLI
+## Verifying Social Credentials
 
-You can verify that your OAuth credentials and redirect URIs are correct without having to perform a manual login:
+`kirak env` lists the variables your social providers need and says which are missing:
 
 ```bash
-kirak providers auth social
+kirak env
 ```
 
-To run an automated test against the provider's API:
+To check the credentials and the redirect URI with the provider, without a manual login:
 
 ```python
 from kirak.auth.social import check_social_backend

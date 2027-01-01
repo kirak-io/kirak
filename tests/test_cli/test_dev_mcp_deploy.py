@@ -541,3 +541,23 @@ async def test_kirak_deploy_passes_type_to_the_engine(tmp_path):
         await server.call_tool("kirak_deploy", {"type": "edge", "instance": "staging", "directory": str(root)})
 
     assert (fake.call_args.kwargs["instance_type"], fake.call_args.kwargs["instance"]) == ("edge", "staging")
+
+
+@pytest.mark.asyncio
+async def test_kirak_sdk_types_writes_the_file_kirak_json_names(tmp_path):
+    from kirak.cli.mcp_dev.server import build_server
+    root = tmp_path / "proj"
+    (root / "models").mkdir(parents=True)
+    (root / "kirak.json").write_text(json.dumps({
+        "database": {"type": "sqlite", "name": "app.db"}, "sdk": {"types": "../web/api.gen.ts"}}), encoding="utf-8")
+    server = build_server()
+
+    async def call(check):
+        result = await server.call_tool("kirak_sdk_types", {"check": check, "directory": str(root)})
+        return json.loads(result.content[0].text)
+
+    stale = await call(True)
+    assert [p["code"] for p in stale["problems"]] == ["types_stale"]
+    assert not (tmp_path / "web").exists()
+    assert (await call(False))["data"]["written"] is True
+    assert (await call(True))["ok"] is True

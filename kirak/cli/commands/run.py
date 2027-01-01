@@ -11,7 +11,7 @@ from typing import Optional
 
 import typer
 
-from kirak.cli import output, update_notice
+from kirak.cli import output, types_refresh, update_notice
 from kirak.cli.project import require_project_root
 from kirak.core.problems import UsageError
 from kirak.core.redact import Redactor
@@ -146,6 +146,8 @@ def run_command(
     # Before serving: a notice printed when the server stops would be missed
     update_notice.show_notice()
     _print_banner(root, host, port)
+    if reload:  # local development only: a server has no frontend to write to
+        types_refresh.start(root)
     uvicorn.run(
         app,
         host=host,

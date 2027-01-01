@@ -32,7 +32,7 @@ flowchart TD
     STORE_CACHE --> EXECUTE
 ```
 
-- **Type**: The underlying implementation class (`aws_s3`, `stripe`, `sendgrid`). Declared via `TYPE_NAME`.
+- **Type**: The underlying implementation class (`aws`, `stripe`, `sendgrid`). Declared via `TYPE_NAME`.
 - **Instance**: A named configuration in `kirak.json` (e.g. `s3_avatars`, `stripe_uk`). Multiple instances can share the same provider type with different credentials.
 - **Default Provider**: Declared via `default_provider` in `kirak.json`. Invoked whenever an operation does not explicitly designate a provider.
 - **Lazy Loading**: Provider code is only imported upon first invocation. Missing third-party SDKs never crash applications that do not use that provider.
@@ -119,7 +119,7 @@ class CustomStorageProvider(StorageProvider):
 
 1. **`TYPE_NAME`**: Lowercase alphanumeric string with underscores (`^[a-z][a-z0-9_]*$`). Matches the `"type"` field in `kirak.json`.
 2. **`SECRET_FIELDS`**: Tuple of configuration keys that hold secrets. Kirak automatically reads these from `.env` using the uppercase format:
-   $$\text{KIRAK\_<MODULE>\_<INSTANCE>\_<FIELD>}$$
+   `KIRAK_<MODULE>_<INSTANCE>_<FIELD>`
    If a developer attempts to write a secret field directly into `kirak.json`, Kirak's manifest validator halts startup.
 3. **`self._require(*fields)`**: Validates that required parameters are non-empty; raises `ConfigurationError` if missing.
 4. **`self.instance_name`**: Provides the instance name declared under `kirak.json -> providers -> <instance_name>`.

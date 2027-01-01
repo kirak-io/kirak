@@ -149,7 +149,7 @@ Sensitive tokens and query parameters (`access_token`, `refresh_token`, `api_key
 
 ## API Documentation Visibility
 
-`/docs` (the API described for AI agents) and `/openapi.json` are **public by default**, in production too. Anyone can read the routes, models and fields without signing in.
+`/docs` (the API described for AI agents), `/openapi.json` and `/types.ts` (the same as TypeScript types) are **public by default**, in production too. Anyone can read the routes, models and fields without signing in.
 
 Before the API goes public, make both private in `kirak.json`:
 

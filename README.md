@@ -98,6 +98,7 @@ Define your model in a single declarative file (`models/posts.json`):
 {
   "table": "posts",
   "soft_delete": true,
+  "indexes": [{"columns": ["user_id"]}],
   "schema": {
     "title":   {"type": "string", "required": true, "searchable": true},
     "body":    {"type": "text"},
@@ -109,7 +110,7 @@ Define your model in a single declarative file (`models/posts.json`):
     "create":  [{"role": "user", "condition": "user_id = {user_id}"}],
     "update":  [{"role": "user", "condition": "user_id = {user_id}"}],
     "delete":  [{"role": "user", "condition": "user_id = {user_id}"}],
-    "destroy": [{"role": "admin"}]
+    "restore": [{"role": "admin"}]
   }
 }
 ```
@@ -123,12 +124,12 @@ app = create_kirak_app(models_path="./models/")
 ```
 
 That JSON file gives you:
-- **Full CRUD API** — Paginated list (`fetch`), full-text search (`search`), detail lookup, create, partial update, soft-delete, and hard destroy.
-- **Row-Level Security (RLS)** — Evaluated on every query. New posts are stamped with the caller's `user_id`, users can only update or delete their own posts, and only admins can hard-destroy.
+- **Full CRUD API** — Paginated list (`fetch`), full-text search (`search`), detail lookup, create, partial update, soft-delete, and restore.
+- **Row-Level Security (RLS)** — Evaluated on every query. New posts are stamped with the caller's `user_id`, users can only update or delete their own posts, and only admins can restore a deleted one.
 - **Auto-Generated GraphQL** — A GraphQL endpoint with relational joins, aggregates (`count`, `sum`, `avg`, `min`, `max`), and `or:` filters.
 - **Strict Validation** — Type casting, required fields, and bounds checking.
 - **Schema Migrations** — A CLI migration engine for MySQL, PostgreSQL, and SQLite.
-- **Soft-Delete Lifecycle** — Automatic `deleted_at` filtering, restore (`PATCH /{model}/restore`), and admin-only hard destroy (`DELETE /{model}/destroy`).
+- **Soft-Delete Lifecycle** — Automatic `deleted_at` filtering, and restore (`PATCH /{model}/restore`). A model without soft delete removes rows for good with `DELETE /{model}/destroy`.
 - **API Docs** — A Markdown `GET /docs` for AI coding agents and `GET /openapi.json` for OpenAPI clients.
 
 The same file can also hide fields from output (`"hidden": true`) or make them read-only, so clients can't change values like `role` or `is_verified`.
@@ -183,13 +184,17 @@ def register(kirak):
 
     @kirak.on("orders").hook("after_create")
     async def send_confirmation(result):
-        # Sending email needs the system role; keep the block to this one call.
-        with as_system():
-            await kirak.notifications.send_email({
-                "to": result["data"]["customer_email"],
-                "subject": "Order confirmed",
-                "text_body": "Thank you for your order!",
-            })
+        # A write returns ids, not the record: one id, or a list for a bulk create.
+        ids = result["data"]["id"]
+        orders = await kirak.fetch("orders", {"id__in": ids if isinstance(ids, list) else [ids]})
+        for order in orders["data"]:
+            # Sending email needs the system role; keep the block to this one call.
+            with as_system():
+                await kirak.notifications.send_email({
+                    "to": order["customer_email"],
+                    "subject": "Order confirmed",
+                    "text_body": "Thank you for your order!",
+                })
 ```
 
 ---
@@ -311,17 +316,19 @@ Full documentation: **[kirak.io/docs](https://kirak.io/docs/)**.
 
 ## Examples
 
-The [`examples/`](https://github.com/kirak-io/kirak/blob/main/examples/README.md) folder has 21 runnable, self-contained scripts. They use MySQL by default (`examples/kirak.json`), so you need a running MySQL server with a `kirak_examples` database.
+The [`examples/`](https://github.com/kirak-io/kirak/blob/main/examples/README.md) folder has 20 runnable, self-contained scripts. They use MySQL by default (`examples/kirak.json`), so you need a running MySQL server with a `kirak_examples` database.
 
 ```bash
 cd examples
 cp .env.example .env   # fill in DB_PASSWORD and the auth keys (see examples/README.md)
-python basic_setup.py
+kirak db makemigrations
+kirak db migrate
+python quickstart.py
 ```
 
 | File | What it shows |
 |---|---|
-| [`basic_setup.py`](https://github.com/kirak-io/kirak/blob/main/examples/basic_setup.py) | A minimal app with the full auto-generated CRUD API |
+| [`quickstart.py`](https://github.com/kirak-io/kirak/blob/main/examples/quickstart.py) | A minimal app with the full auto-generated CRUD API |
 | [`with_hooks.py`](https://github.com/kirak-io/kirak/blob/main/examples/with_hooks.py) | Lifecycle hooks for validation and events |
 | [`custom_routes.py`](https://github.com/kirak-io/kirak/blob/main/examples/custom_routes.py) | Custom routes that run as their caller |
 | [`payments.py`](https://github.com/kirak-io/kirak/blob/main/examples/payments.py) | Payments with any configured gateway |

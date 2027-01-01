@@ -3,7 +3,9 @@
 """enum restricts a field to its listed values whatever the field's type. It used to be
 checked on string fields only, so an integer enum accepted any number."""
 import pytest
+from jsonschema import Draft7Validator
 
+from kirak.core.model_schemas import FIELD_TYPES, field_info, field_schema
 from kirak.core.utils.validators import ModelValidator
 
 RATING = {"schema": {"rating": {"type": "integer", "enum": [1, 2, 3, 4, 5]}}}
@@ -52,3 +54,11 @@ def test_a_multiselect_enum_refuses_an_unlisted_item():
 
 def test_a_multiselect_without_enum_takes_any_items():
     assert _validate({"schema": {"tags": {"type": "multiselect"}}}, ["anything"]) == ["anything"]
+
+def test_a_multiselect_enum_is_described_on_its_items():
+    """A list is never one of the strings, so an enum beside "type": "array" allows no value at all."""
+    field = field_info("tags", TAGS["schema"]["tags"])
+    schema = field_schema(field)
+    assert not list(Draft7Validator(schema).iter_errors(["new", "sale"]))
+    assert list(Draft7Validator(schema).iter_errors(["free"]))
+    assert "enum" not in FIELD_TYPES["multiselect"]["items"]

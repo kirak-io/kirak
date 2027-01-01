@@ -14,7 +14,7 @@ from graphql import (
     StringValueNode, EnumValueNode,
 )
 from ..exceptions import KirakException, ValidationError, PermissionDenied, NotFoundError, DatabaseError
-from ..hook_fields import hook_written, snapshot, written_fields
+from ..hook_fields import hook_written, snapshot, with_data, written_fields
 from ..redact import payload_shape
 from ..utils.db_conn import active_connection, check_hook_write, conn_ctx, lacks_transactions, transaction
 from ..tenants import TenantLookup, forget_memberships
@@ -1381,6 +1381,7 @@ class MutationExecutor:
     async def _before_write(self, model_name: str, operation: str, payload: Dict):
         """The before-hooks of a write, and the fields they set: those pass the caller's write
         rules, as over REST (kirak.core.hook_fields)."""
+        payload = with_data(payload)
         before = snapshot(payload)
         payload = await self.kirak.run_hooks(model_name, "before_" + operation, payload, self.current_user)
         return payload, written_fields(before, payload)

@@ -1,0 +1,20 @@
+{
+  "table": "product_images",
+  "schema": {
+    "product_id": {"type": "string", "max_length": 64, "required": true, "label": "Product"},
+    "slot": {"type": "integer", "required": true, "default": 1, "label": "Position"},
+    "url": {"type": "string", "required": true, "label": "Image"},
+    "url_thumb": {"type": "string", "label": "Image, 80x80"},
+    "url_medium": {"type": "string", "label": "Image, 400x400"},
+    "url_large": {"type": "string", "label": "Image, 1000x1000"}
+  },
+  "indexes": [{"columns": ["product_id", "slot"], "unique": true}],
+  "access": {
+    "fetch":   [{"role": "*"}],
+    "count":   [{"role": "*"}],
+    "create":  [{"role": "admin"}],
+    "update":  [{"role": "admin"}],
+    "upsert":  [{"role": "admin"}],
+    "destroy": [{"role": "admin"}]
+  }
+}

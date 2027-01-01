@@ -22,13 +22,13 @@ TOOLS = {
     "kirak_api_docs",
     # Component A: deploy, auth, ops
     "kirak_deploy", "kirak_deploy_options", "kirak_claim_code", "kirak_login", "kirak_logout",
-    "kirak_env_push", "kirak_logs", "kirak_fmt",
+    "kirak_env_push", "kirak_logs", "kirak_fmt", "kirak_sdk_types",
 }
 
 # These tools mutate state; read_only_hint is correctly False for them.
 _WRITE_TOOLS = {
     "kirak_deploy", "kirak_claim_code", "kirak_login", "kirak_logout",
-    "kirak_env_push", "kirak_fmt",
+    "kirak_env_push", "kirak_fmt", "kirak_sdk_types",
 }
 
 

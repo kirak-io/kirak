@@ -8,7 +8,7 @@ The application we will build is a **Task Manager API** where authenticated user
 
 ## Prerequisites
 
-- **Python 3.11+** (tested on 3.11 through 3.13)
+- **Python 3.11+** (tested on 3.11 through 3.15)
 - **pip**
 - A database:
     - **SQLite** (built-in, no server required; recommended for following this tutorial)
@@ -182,6 +182,7 @@ Delete the starter `models/posts.json` file and create `models/tasks.json`:
   "$schema": "../.kirak/model.schema.json",
   "table": "tasks",
   "soft_delete": true,
+  "indexes": [{ "columns": ["user_id"] }],
   "schema": {
     "title":       { "type": "string",  "required": true, "max_length": 200, "searchable": true },
     "description": { "type": "text" },
@@ -202,16 +203,17 @@ Delete the starter `models/posts.json` file and create `models/tasks.json`:
                 { "role": "admin" }],
     "delete":  [{ "role": "user",  "condition": "user_id = {user_id}" },
                 { "role": "admin" }],
-    "destroy": [{ "role": "admin" }]
+    "restore": [{ "role": "admin" }]
   }
 }
 ```
 
 ### Key Highlights of this Model:
 - **`soft_delete: true`**: When a record is deleted, Kirak sets `deleted_at` instead of dropping the row. Soft-deleted tasks are invisible to `fetch`, `search`, and `count` queries.
+- **`indexes`**: Every model needs at least one. This one keeps a user's own tasks fast to find.
 - **`enum` on `status`**: Enforces validation at the API boundary. Submitting any value other than `"pending"`, `"in_progress"`, or `"done"` returns an immediate `400 VALIDATION_ERROR`.
 - **`searchable: true` on `title`**: Enables text search via `GET /tasks/search`.
-- **Deny-by-default Access**: If an operation or role is not explicitly listed in `"access"`, requests are rejected with `403 PERMISSION_DENIED`. Notice that hard deletion (`destroy`) is restricted to the `admin` role.
+- **Deny-by-default Access**: If an operation or role is not explicitly listed in `"access"`, requests are rejected with `403 PERMISSION_DENIED`. Notice that only the `admin` role can `restore` a deleted task.
 - **Row-Level Security (`condition`)**: Kirak appends an SQL `WHERE user_id = <token_user_id>` clause automatically. Regular users only ever see and modify their own tasks.
 - **Automatic Ownership Injection**: On `create`, Kirak extracts `user_id` from the caller's JWT claims and injects it into the `INSERT`. Clients cannot forge another user's ID.
 
@@ -320,7 +322,7 @@ Response:
     "user": { "user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0001", "email": "alice@example.com", "role": "user" },
     "accessToken": "eyJhbGciOi...",
     "refreshToken": "eyJhbGciOi...",
-    "expiresIn": 3600
+    "expiresIn": 900
   }
 }
 ```
@@ -488,7 +490,7 @@ Every option of the command: [kirak deploy](../reference/cli.md#kirak-deploy).
 
 ## 12. What to Read Next
 
-You have experienced the complete Kirak development cycle: declare schema $\rightarrow$ migrate $\rightarrow$ secure $\rightarrow$ extend with hooks $\rightarrow$ evolve.
+You have experienced the complete Kirak development cycle: declare schema -> migrate -> secure -> extend with hooks -> evolve.
 
 ```mermaid
 flowchart LR
@@ -505,4 +507,4 @@ flowchart LR
 | Advanced access control, guest access, and dynamic conditions | [Access Control](../concepts/access-control.md) |
 | Sync vs. async hooks, before/after interceptors, and auth hooks | [Hooks & Events](../concepts/hooks.md) |
 | Social login, Multi-Factor Authentication (TOTP), and sign-in codes by SMS or email | [Authentication Guide](../authentication/core-auth.md) |
-| Optional modules (Storage, Payments, Notifications, AI, Queues) | [Modules Overview](../modules/notifications.md) |
+| Optional modules | [Storage](../modules/storage.md), [Payments](../modules/payments.md), [Notifications](../modules/notifications.md), [AI](../modules/ai.md), [Scheduler](../modules/scheduler.md) |

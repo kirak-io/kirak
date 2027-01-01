@@ -22,6 +22,8 @@ The public API is what these docs describe:
   ([HTTP API Reference](http-api.md)).
 - The CLI commands, their options and their `--json` output ([CLI](cli.md)). `kirak modules --json`
   carries a `catalog_format` number that changes when its shape does.
+- The file `kirak gen types` writes ([CLI](cli.md#kirak-gen-types)). Its `format` number changes when
+  its shape does.
 - Error codes and problem codes ([Problem Codes](problem-codes.md)).
 - Hook names and the payloads hooks receive ([Hooks & Events](../concepts/hooks.md)).
 
@@ -36,6 +38,7 @@ example:
 | `kirak.catalog` Python functions and dataclasses (`OperationSpec`, `ParamSpec`, ...) | `kirak modules --json`, `kirak providers --json`, `kirak catalog --json` |
 | `kirak.core.tool_declarations`, `kirak.core.operation_refs`, `kirak.core.param_check` | The tools map in agent and MCP files |
 | `kirak.core.model_schemas`, `kirak.core.route_operation` | `/docs` and `openapi.json` |
+| `kirak.docs.client_types`, `kirak.docs.typescript` | `kirak gen types` |
 | `kirak.core.access_levels` | The `access` key of agent and MCP files |
 | `kirak.validation` Python functions | `kirak validate --json`, `kirak mcp inspect --json` |
 | `kirak.ai.agent_definition`, `kirak.ai.mcp_toolsets` | The agent file format |

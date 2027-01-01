@@ -12,7 +12,7 @@ Demonstrates the Kirak monitoring module:
     (/monitoring/trace/{request_id})
   - The bearer-token auth every /monitoring/* endpoint except /ping requires
 
-See docs/Kirak Core Monitoring Architecture.md for the full design.
+See docs/reference/monitoring.md for every setting and endpoint.
 
 Prerequisites:
     pip install "kirak[monitoring]"  # the scheduler's database backend needs no extra
@@ -112,3 +112,13 @@ async def not_found_demo():
 # The shared log file (logs/kirak.log by default) is the same one every
 # Kirak app writes regardless of monitoring being enabled
 # -- `tail -f logs/kirak.log` while this app runs.
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    print("Starting Kirak API with monitoring...")
+    print("Docs: http://localhost:8000/docs")
+    print("")
+
+    uvicorn.run("monitoring:app", host="0.0.0.0", port=8000, reload=True)

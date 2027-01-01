@@ -6,7 +6,7 @@ This guide takes you from zero to a running Kirak API in about five minutes. By 
 
 ## Prerequisites
 
-- **Python 3.11+** (tested on Python 3.11 through 3.13)
+- **Python 3.11+** (tested on Python 3.11 through 3.15)
 - **pip** (bundled with Python)
 - A database of your choice:
     - **SQLite**: Built into Python, needs **no database server** (fastest way to get started).
@@ -145,14 +145,15 @@ Open `kirak.json` in your project root:
 
 ```json
 {
-  "$schema": ".kirak/manifest.schema.json",
+  "$schema": "./.kirak/manifest.schema.json",
+  "kirak_version": "1.1.2",
   "version": "1.0.0",
   "title": "my-api",
-  "description": "API built with Kirak Runtime",
+  "log_level": "INFO",
+  "log_path": "logs",
+  "hook_timeout_seconds": 5.0,
   "project_name": "my-api",
   "base_url": "http://localhost:8000",
-  "log_level": "INFO",
-
   "modules": [],
 
   "database": {
@@ -175,6 +176,8 @@ Open `kirak.json` in your project root:
     "jwt_algorithm": "HS256",
     "access_token_expire_minutes": 15,
     "refresh_token_expire_days": 14,
+    "cookie_name": "",
+    "cookie_domain": "",
     "social_providers": []
   },
 
@@ -185,6 +188,8 @@ Open `kirak.json` in your project root:
   }
 }
 ```
+
+Your file also has starting settings for `notifications`, `storage`, `scheduler`, `monitoring`, `ai` and `payments`, left out here. They do nothing until you add the module's name to `modules`.
 
 ### What is Included in `kirak.json`?
 
@@ -263,8 +268,9 @@ Open `models/posts.json`. Kirak scaffolds a starter `posts` model:
   "$schema": "../.kirak/model.schema.json",
   "table": "posts",
   "soft_delete": true,
+  "indexes": [{ "columns": ["user_id"] }],
   "schema": {
-    "title":   { "type": "string",  "required": true },
+    "title":   { "type": "string",  "required": true, "searchable": true },
     "content": { "type": "text" },
     "user_id": { "type": "uuid", "required": true }
   },
@@ -276,7 +282,6 @@ Open `models/posts.json`. Kirak scaffolds a starter `posts` model:
     "create":  [{ "role": "user", "condition": "user_id = {user_id}" }, { "role": "admin" }],
     "update":  [{ "role": "user", "condition": "user_id = {user_id}" }, { "role": "admin" }],
     "delete":  [{ "role": "user", "condition": "user_id = {user_id}" }, { "role": "admin" }],
-    "destroy": [{ "role": "admin" }],
     "restore": [{ "role": "admin" }]
   }
 }
@@ -397,7 +402,7 @@ The server starts on `http://localhost:8000` with hot-reload enabled.
 ### API Documentation
 
 - **`http://localhost:8000/docs`**: Describes the running API in Markdown (tailored for AI coding agents and human inspection).
-- **`http://localhost:8000/openapi.json`**: Standard OpenAPI 3.0 specification for API clients (Postman, Bruno, Insomnia).
+- **`http://localhost:8000/openapi.json`**: Standard OpenAPI 3.1 specification for API clients (Postman, Bruno, Insomnia).
 
 ---
 
@@ -450,7 +455,7 @@ Response:
     "user": { "user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0001", "email": "alice@example.com", "role": "user" },
     "accessToken": "eyJhbGciOi...",
     "refreshToken": "eyJhbGciOi...",
-    "expiresIn": 3600
+    "expiresIn": 900
   }
 }
 ```

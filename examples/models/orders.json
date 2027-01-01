@@ -1,0 +1,33 @@
+{
+  "table": "orders",
+  "soft_delete": true,
+  "schema": {
+    "user_id": {"type": "uuid", "required": true, "label": "Customer"},
+    "description": {"type": "string", "max_length": 200, "required": true, "label": "Description"},
+    "status": {"type": "string", "max_length": 20, "default": "pending", "label": "Status"},
+    "channel": {"type": "string", "max_length": 20, "default": "web", "label": "Sales channel"},
+    "amount": {"type": "decimal", "default": 0, "label": "Amount"},
+    "net_amount": {"type": "decimal", "default": 0, "label": "Net amount"},
+    "invoice_path": {"type": "string", "label": "Invoice file"},
+    "internal_note": {"type": "text", "label": "Internal note"}
+  },
+  "indexes": [{"columns": ["user_id"]}],
+  "access": {
+    "fetch":   [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "search":  [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "count":   [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "exists":  [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "create":  [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "update":  [{"role": "admin"}],
+    "delete":  [{"role": "admin"}],
+    "restore": [{"role": "admin"}],
+    "destroy": [{"role": "admin"}],
+    "fields": {
+      "status":        {"write": ["admin"]},
+      "amount":        {"write": ["admin"]},
+      "net_amount":    {"write": ["admin"]},
+      "invoice_path":  {"write": ["admin"]},
+      "internal_note": {"read": ["admin"], "write": ["admin"]}
+    }
+  }
+}

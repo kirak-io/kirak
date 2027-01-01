@@ -115,16 +115,16 @@ class AcmePayProvider(PaymentProvider):
 
     async def initiate_payment(self, params: dict[str, Any]) -> dict[str, Any]:
         """
-        Save a PENDING transaction, then create a checkout session.
+        Save a pending transaction, then create a checkout session.
 
         Always persist via _kirak_create before hitting the gateway so that:
         - the record exists if the user closes the tab mid-checkout
         - after_create hooks fire (e.g. analytics, audit logs)
         """
-        # 1. Persist PENDING transaction through the CRUD engine
+        # 1. Persist the pending transaction through the CRUD engine
         saved = await self._kirak_create("transactions", {
             "user_id":          params["user_id"],
-            "payment_status":   "PENDING",
+            "payment_status":   "pending",
             "transaction_type": params.get("type", "one_time"),
             "amount":           params["amount"],   # store minor units as-is
             "net_amount":       params["amount"],
@@ -172,7 +172,7 @@ class AcmePayProvider(PaymentProvider):
         try:
             # payment = acmepay_sdk.Payment.retrieve(payment_id, api_key=self.api_key)
             # return create_success_response(data={"status": payment.status})
-            return create_success_response(data={"status": "COMPLETED"})   # stub
+            return create_success_response(data={"status": "completed"})   # stub
         except KirakException:
             raise
         except Exception as e:
@@ -247,7 +247,7 @@ class AcmePayProvider(PaymentProvider):
             if rows:
                 await self._kirak_update("transactions",
                     where={"id": rows[0]["id"]},
-                    data={"payment_status": "COMPLETED", "ipn_dump": data},
+                    data={"payment_status": "completed", "ipn_dump": data},
                 )
 
         # event_type must be returned so Payments.handle_webhook() can look it

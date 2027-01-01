@@ -128,6 +128,8 @@ _COMMANDS = {
             "Inspect the app's own MCP servers."),
     "schema": ("kirak.cli.commands.schema", "schema_command", _COMMAND, _PROJECT_CONFIG,
                "Export the config files' JSON Schemas to .kirak/."),
+    "gen": ("kirak.cli.commands.gen", "app", _TYPER, _PROJECT_CONFIG,
+            "Generate files from the project, such as client types."),
     "fmt": ("kirak.cli.commands.fmt", "fmt_command", _COMMAND, _PROJECT_CONFIG,
             "Format the config files."),
     "upgrade": ("kirak.cli.commands.upgrade", "upgrade_app", _TYPER, _PROJECT_CONFIG,

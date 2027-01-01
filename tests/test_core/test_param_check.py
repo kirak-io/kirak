@@ -49,6 +49,12 @@ def test_a_string_param_takes_a_number():
     assert _codes({"to": 7}) == []
 
 
+def test_an_or_boolean_param_takes_its_type_or_a_boolean():
+    spec = OperationSpec("upload", "Upload.", params=(ParamSpec("sizes", ARRAY, "Sizes.", or_boolean=True),))
+    assert _codes({"sizes": True}, spec) == _codes({"sizes": False}, spec) == _codes({"sizes": []}, spec) == []
+    assert _codes({"sizes": "true"}, spec) == [("sizes", "type")]
+
+
 def test_a_value_outside_the_enum():
     assert _codes({"to": "a", "kind": "fax"}) == [("kind", "enum")]
 

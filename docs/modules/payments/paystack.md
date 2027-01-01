@@ -18,7 +18,7 @@ pip install "kirak"
 
 ### Step 1: Obtain API Key
 In the [Paystack Dashboard](https://dashboard.paystack.com/):
-1. Navigate to **Settings** $\rightarrow$ **API Keys & Webhooks**.
+1. Navigate to **Settings** -> **API Keys & Webhooks**.
 2. Copy your **Secret Key** (`sk_test_...` in test mode, `sk_live_...` in live mode).
 
 ### Step 2: Configure `kirak.json`
@@ -47,7 +47,7 @@ KIRAK_PAYMENT_PAYSTACK_SECRET_KEY=sk_test_...
 
 ## 3. Configuring Webhooks
 
-In the Paystack Dashboard $\rightarrow$ **Settings** $\rightarrow$ **API Keys & Webhooks**:
+In the Paystack Dashboard -> **Settings** -> **API Keys & Webhooks**:
 1. Set the **Webhook URL** for your environment to:
    `https://your-domain.com/payments/webhook/paystack`
 2. Paystack delivers all events to this endpoint. Kirak handles:

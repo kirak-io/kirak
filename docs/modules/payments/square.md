@@ -46,7 +46,7 @@ Declare the Square provider instance:
 > [!IMPORTANT]
 > **Exact URL Match Requirement for Signatures:**
 > Square computes its webhook HMAC signature over:
-> $$\text{Signature} = \text{HMAC-SHA256}(\text{notification\_url} + \text{raw\_body})$$
+> `Signature = HMAC-SHA256(notification_url + raw_body)`
 > The `webhook_notification_url` setting in `kirak.json` must **exactly match** the URL registered in the Square Developer Dashboard (including protocol, domain, port, and trailing slashes). Any difference will cause signature verification to fail with `400 INVALID_WEBHOOK_SIGNATURE`.
 
 ### Step 3: Set Environment Variables
@@ -59,7 +59,7 @@ KIRAK_PAYMENT_SQUARE_WEBHOOK_SIGNATURE_KEY=...   # Obtained in Step 3
 
 ## 3. Configuring Webhooks
 
-In the Square Developer Dashboard $\rightarrow$ your App $\rightarrow$ **Webhooks** $\rightarrow$ **Add Endpoint**:
+In the Square Developer Dashboard -> your App -> **Webhooks** -> **Add Endpoint**:
 1. **Endpoint Name:** Kirak Webhook
 2. **URL:** Use the exact same URL configured in `webhook_notification_url` (`https://your-domain.com/payments/webhook/square`).
 3. **Select Events:**

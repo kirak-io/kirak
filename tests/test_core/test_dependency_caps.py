@@ -63,6 +63,15 @@ def test_no_requirement_holds_setuptools_below_the_fixed_release():
     assert held == []
 
 
+def test_only_windows_holds_rpds_py_below_the_blocked_release():
+    """Smart App Control blocks the unsigned files of rpds-py 2026.12.2, so `kirak validate` could not start."""
+    held = [req for req in _requirements() if canonicalize_name(req.name) == "rpds-py"]
+    assert len(held) == 1
+    assert not held[0].specifier.contains("2026.12.2") and held[0].specifier.contains("2026.9.1")
+    assert held[0].marker.evaluate({"sys_platform": "win32"})
+    assert not any(held[0].marker.evaluate({"sys_platform": name}) for name in ("linux", "darwin", "emscripten"))
+
+
 def test_razorpay_sdk_works_without_pkg_resources():
     """setuptools 81 removed pkg_resources; an SDK that needs it would bring the cap back."""
     pytest.importorskip("razorpay")

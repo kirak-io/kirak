@@ -226,7 +226,7 @@ async def notify_on_ship(result):
 
 The fetch runs as the caller, with the caller's read and row rules. Inside `with as_system():` (from `kirak.core.context`) field-level rules do not apply, so it reads every field, but rows still follow the model's rule for `system`: the model must grant `{"role": "system"}` (see [Roles](access-control.md#roles)), and that rule's condition still applies. Only the tenant filter of a tenant model is not applied to `system` (see [Tenant Scoping](access-control.md#system-and-admin)).
 
-> **Return Contract:** Always return the argument received (or return `None` to pass it through unchanged). Failing to return a value will result in `None` being forwarded down the chain.
+> **Return Contract:** Always return the argument received (or return `None` to pass it through unchanged).
 
 ### Setting fields the caller may not write
 

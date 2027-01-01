@@ -74,6 +74,17 @@ Common errors, root causes, and verified fixes across the Kirak runtime.
 
 ---
 
+### `DLL load failed while importing ...: An Application Control policy has blocked this file`
+
+* **Root Cause:** Windows Smart App Control blocks unsigned package files it does not know yet, often those of a new release. It judges the file, not its folder, so moving the virtual environment does not help.
+* **Fix:** Install an earlier release of the package. The `kirak` command names the package and prints the command, for example:
+  ```powershell
+  pip install "rpds-py<2026.12.2"
+  ```
+  Smart App Control can stay on. If it blocks `kirak.exe` itself, run the same command as `python -m kirak`, for example `python -m kirak validate models`.
+
+---
+
 ## Authentication Errors
 
 ### `401 INVALID_TOKEN` on every request

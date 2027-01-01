@@ -5,7 +5,7 @@ for such a field is refused as before. On a real database (SQLite)."""
 import pytest
 
 from kirak.core.context import as_system, user_context
-from kirak.core.exceptions import KirakException
+from kirak.core.exceptions import KirakException, ValidationError
 from kirak.core.hook_fields import hook_written_fields, written_fields
 from tests.db_engines import sqlite_engine
 
@@ -19,7 +19,7 @@ MODELS = {
             "status": {"type": "string", "default": "pending"},
         },
         "access": {
-            **{op: _ANYONE for op in ("fetch", "search", "count", "create", "update")},
+            **{op: _ANYONE for op in ("fetch", "search", "count", "create", "update", "upsert")},
             "fields": {"total_price": {"write": []}, "status": {"write": ["admin", "system"]}},
         },
     },
@@ -86,3 +86,35 @@ def test_written_fields_are_the_ones_the_hooks_added_or_changed():
     assert written_fields(before, {"data": {"a": 1, "b": 3, "c": 4}}) == {"b", "c"}
     assert written_fields([{"a": 1}], {"data": [{"a": 1, "t": 2}]}) == {"t"}
     assert written_fields(None, {"data": {"a": 1}}) == frozenset()
+
+
+def _reads_data(payload):
+    payload["data"].get("quantity")
+    return payload
+
+
+@pytest.mark.parametrize("body", [{}, {"data": None}, {"quantity": 1}], ids=["no body", "null", "fields outside data"])
+@pytest.mark.parametrize("operation", ["create", "update", "upsert"])
+async def test_a_write_without_data_is_a_400_when_a_hook_reads_the_data(kirak, operation, body):
+    kirak.on("orders").hook("before_" + operation)(_reads_data)
+    with as_system(), pytest.raises(ValidationError):
+        await kirak._run_operation("orders", operation, body, {"role": "system"})
+
+
+@pytest.mark.parametrize("operation", ["create", "update", "upsert"])
+async def test_data_that_is_not_a_record_is_refused_before_the_hooks(kirak, operation):
+    kirak.on("orders").hook("before_" + operation)(_reads_data)
+    with as_system(), pytest.raises(ValidationError, match="'data' must be"):
+        await kirak._run_operation("orders", operation, {"data": "text"}, {"role": "system"})
+
+
+async def test_a_hook_can_fill_in_a_create_sent_without_data(kirak):
+    def filled(payload):
+        payload["data"].update(quantity=1, total_price=10)
+        return payload
+
+    kirak.on("orders").hook("before_create")(filled)
+    body = {}
+    created = await kirak._run_operation("orders", "create", body, USER)
+    assert (await _order(kirak, created["data"]["id"]))["total_price"] == 10
+    assert body == {}

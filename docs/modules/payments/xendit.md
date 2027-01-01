@@ -18,13 +18,13 @@ pip install "kirak"
 
 ### Step 1: Obtain Secret Key
 In the [Xendit Dashboard](https://dashboard.xendit.co/):
-1. Navigate to **Settings** $\rightarrow$ **API Keys**.
+1. Navigate to **Settings** -> **API Keys**.
 2. Create a secret key with write access to **Money-in**:
    - `xnd_development_...` (Test mode)
    - `xnd_production_...` (Live mode)
 
 ### Step 2: Configure Webhooks
-In **Settings** $\rightarrow$ **Webhooks**:
+In **Settings** -> **Webhooks**:
 1. Set the **Invoices** URL (Invoice Paid, Invoice Expired) and **Refund** URL (Refund Succeeded) to:
    `https://your-domain.com/payments/webhook/xendit`
 2. Copy the **Verification Token** (Xendit delivers this in the `x-callback-token` header).

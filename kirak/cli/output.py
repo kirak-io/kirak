@@ -68,6 +68,11 @@ EXIT_INTERRUPTED = 130  # 128 + SIGINT, as shells report Ctrl+C
 
 COMMAND_FAILED = "command_failed"
 
+# In Windows' own message when Smart App Control, AppLocker or WDAC refuses a file.
+_APPLICATION_CONTROL = "Application Control"
+_BLOCKED_HINT = ("Windows blocked a file of {package}. Smart App Control does this to unsigned files it "
+                 "does not know yet, often those of a new release; an earlier release usually loads.")
+
 # (data, problems) -- what a command's compute step returns.
 Result = Tuple[Any, List[Problem]]
 
@@ -266,6 +271,23 @@ def problems_view(problems: List[Problem]) -> Gutter:
     return Gutter(rows)
 
 
+def _blocked_package_help(exc: Exception) -> Dict[str, str]:
+    """The hint, and the command when the package is known, for a package file that Windows
+    refused to load; empty for any other failure."""
+    if not isinstance(exc, ImportError) or not exc.name or _APPLICATION_CONTROL not in str(exc):
+        return {}
+    from importlib import metadata
+
+    module = exc.name.split(".")[0]
+    packages = metadata.packages_distributions().get(module)
+    if not packages:
+        return {"hint": _BLOCKED_HINT.format(package=module)}
+    package = packages[0]
+    version = metadata.version(package)
+    return {"hint": _BLOCKED_HINT.format(package=f"{package} {version}"),
+            "next": f'pip install "{package}<{version}"'}
+
+
 def _evaluate(compute: Callable[[], Result], stdout_target: Any) -> Tuple[Any, List[Problem], int]:
     """Run `compute` with stray prints sent to `stdout_target`: (data, problems, exit code).
     A UsageError (exit 2), a CommandError (exit 1) or any other failure becomes a problem, never a
@@ -280,7 +302,8 @@ def _evaluate(compute: Callable[[], Result], stdout_target: Any) -> Tuple[Any, L
     except CommandError as exc:
         return None, [Problem(ERROR, exc.code, str(exc), hint=exc.hint, next=exc.next)], EXIT_PROBLEMS
     except Exception as exc:  # reported in the envelope, not as a traceback
-        return None, [Problem(ERROR, COMMAND_FAILED, f"{type(exc).__name__}: {exc}")], EXIT_PROBLEMS
+        problem = Problem(ERROR, COMMAND_FAILED, f"{type(exc).__name__}: {exc}", **_blocked_package_help(exc))
+        return None, [problem], EXIT_PROBLEMS
 
 
 def _masked(problems: List[Problem], redactor: Redactor) -> List[Problem]:

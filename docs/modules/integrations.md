@@ -2,7 +2,7 @@
 
 The **Integrations Module** allows signed-in users to connect their third-party accounts or allows the application to utilize app-level API keys. Kirak securely manages, encrypts (AES-GCM), and automatically refreshes tokens, providing a pre-configured `httpx.AsyncClient` for application API calls.
 
-Kirak bundles **15 foundational integration profiles** directly out of the box, with **50+ additional community-contributed profiles** available in the dedicated public repository [`kirak-io/kirak-integration-profiles`](https://github.com/kirak-io/kirak-integration-profiles), where new SaaS integrations and third-party APIs are rapidly added by the team and open-source contributors. Custom OAuth2 and API key integrations can also be defined without modifying Kirak core.
+Kirak bundles **15 foundational integration profiles** directly out of the box, with **100+ additional community-contributed profiles** available in the dedicated public repository [`kirak-io/kirak-integration-profiles`](https://github.com/kirak-io/kirak-integration-profiles), where new SaaS integrations and third-party APIs are rapidly added by the team and open-source contributors. Custom OAuth2 and API key integrations can also be defined without modifying Kirak core.
 
 ---
 
@@ -208,7 +208,7 @@ Credential check (`check()`): the profile's verify request with the key, once a 
 
 ---
 
-## Integration Profiles: Built-in & Community Catalog (50+ Profiles)
+## Integration Profiles
 
 An **integration profile** is a declarative JSON specification defining all endpoints, PKCE rules, grant parameters, default scopes, account identity paths, rate limit handling, and webhook signature verification schemes for a specific third-party SaaS service.
 
@@ -242,7 +242,7 @@ Beyond the 15 bundled profiles, Kirak maintains a dedicated, open-source profile
 
 👉 **[github.com/kirak-io/kirak-integration-profiles](https://github.com/kirak-io/kirak-integration-profiles)**
 
-This repository hosts **50+ community-maintained profiles** (and rapidly growing!), allowing you to connect popular developer tools, productivity platforms, and enterprise software without writing custom OAuth integration code:
+This repository hosts **100+ community-maintained profiles** (and rapidly growing!), allowing you to connect popular developer tools, productivity platforms, and enterprise software without writing custom OAuth integration code:
 
 - **Productivity & Collaboration:** Notion, Linear, Airtable, Asana, Coda, Monday.com, ClickUp, Basecamp, Trello.
 - **Developer Tools & Infrastructure:** GitLab, Bitbucket, Sentry, Datadog, PagerDuty, CircleCI, Vercel, Supabase.
@@ -544,7 +544,7 @@ The proxy route supports **`GET`**, **`POST`**, **`PUT`**, **`PATCH`**, and **`D
 The target endpoint on the third-party provider is supplied via the `path` query parameter:
 
 - **Must start with `/`**: Represents the relative path against the provider's base URL (e.g. `path=/user` for `https://api.github.com/user`).
-- **Supports embedded query strings**: Query parameters for the provider API can be attached directly to `path` (e.g. `path=/user/repos?sort=updated&per_page=10`).
+- **Supports embedded query strings**: Query parameters for the provider API go inside `path`. Write each `&` between them as `%26` (e.g. `path=/user/repos?sort=updated%26per_page=10`), or URL-encode the whole value. A plain `&` ends `path`, and the parameters after it never reach the provider.
 - **Security restrictions**: Cannot start with `//`, contain backslashes `\`, contain protocol schemes (`://`), or contain directory traversal segments (`..`). Violations return `400 INTEGRATION_PATH_INVALID`.
 
 ---
@@ -556,7 +556,7 @@ The target endpoint on the third-party provider is supplied via the `path` query
 Retrieves the authenticated user's private and public repositories sorted by recent updates:
 
 ```bash
-curl -X GET "http://localhost:8000/integrations/github/proxy?path=/user/repos?sort=updated&per_page=5" \
+curl -X GET "http://localhost:8000/integrations/github/proxy?path=/user/repos?sort=updated%26per_page=5" \
   -H "Authorization: Bearer YOUR_KIRAK_ACCESS_TOKEN" \
   -H "Accept: application/json"
 ```
@@ -763,7 +763,7 @@ async function loadIssues() {
 | `AUTHENTICATION_ERROR` | `401` | Missing or invalid Kirak Bearer token or session cookie. | Authenticate user via `/auth/login` before calling the proxy. |
 | `INTEGRATION_NOT_CONNECTED` | `404` | Current user has no active connection row for this integration. | Direct user to `/integrations/{name}/connect` to initiate OAuth authorization. |
 | `INTEGRATION_RESPONSE_TOO_LARGE`| `413` | Upstream provider response exceeded 64 KB (`65,536` bytes). | Restrict query parameters (e.g. `per_page=20`) or stream response through a custom backend endpoint with `kirak.integrations.client()`. |
-| `INTEGRATION_TOKEN_REVOKED` | `401` | User revoked OAuth permissions at the provider, or refresh token expired. | Re-prompt user to reconnect their account. |
+| `INTEGRATION_NEEDS_REAUTH` | `409` | The provider no longer accepts the connection: the user revoked access, or the refresh token expired. | Ask the user to connect the account again. |
 
 ---
 

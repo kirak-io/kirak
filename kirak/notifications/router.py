@@ -18,7 +18,8 @@ _COUNT = {"type": "object", "required": ["count"],
           "properties": {"count": {"type": "integer", "description": "Unread notifications.", "examples": [3]}}}
 _UPDATED = {"type": "object", "required": ["updated_count"], "properties": {
     "updated_count": {"type": "integer", "description": "Notifications marked read.", "examples": [1]},
-    "id": {"type": ["integer", "string", "null"], "description": "The last one marked.", "examples": [12]},
+    "id": {"type": ["integer", "string", "array", "null"], "items": {"type": ["integer", "string"]},
+           "description": "The one marked, or a list when it is not exactly one.", "examples": [12]},
 }}
 _DELETED = {"type": "object", "required": ["deleted_count"],
             "properties": {"deleted_count": {"type": "integer", "examples": [1]}}}

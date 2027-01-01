@@ -72,6 +72,13 @@ class OpenAPIManifest:
     public: bool = True
 
 
+@dataclass
+class SdkManifest:
+    # The client types file of `kirak gen types`; `kirak run` refreshes it. The app does not read it.
+    types: str = ""
+    register: bool = True
+
+
 # Social login settings that are not secrets, per provider; declared with the auth module.
 from kirak.catalog.specs.auth import GENERIC_SOCIAL_FIELDS, SOCIAL_PROVIDER_FIELDS  # noqa: E402
 
@@ -378,6 +385,7 @@ class KirakManifest:
     docs: DocsManifest = field(default_factory=DocsManifest)
     routes: RoutesManifest = field(default_factory=RoutesManifest)
     openapi: OpenAPIManifest = field(default_factory=OpenAPIManifest)
+    sdk: SdkManifest = field(default_factory=SdkManifest)
     auth: AuthManifest = field(default_factory=AuthManifest)
     rate_limit: RateLimitManifest = field(default_factory=RateLimitManifest)
     redis: RedisManifest = field(default_factory=RedisManifest)
@@ -466,6 +474,7 @@ def _build_manifest(raw: Dict[str, Any], path: Path) -> KirakManifest:
         docs=_section(DocsManifest, "docs"),
         routes=_section(RoutesManifest, "routes"),
         openapi=_section(OpenAPIManifest, "openapi"),
+        sdk=_section(SdkManifest, "sdk"),
         auth=_section(AuthManifest, "auth"),
         rate_limit=_section(RateLimitManifest, "rate_limit"),
         redis=_section(RedisManifest, "redis"),

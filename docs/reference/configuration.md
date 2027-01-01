@@ -130,7 +130,7 @@ Below is a fully populated `kirak.json` manifest illustrating all supported conf
 ```json
 {
   "$schema": ".kirak/manifest.schema.json",
-  "kirak_version": "1.1.1",
+  "kirak_version": "1.1.2",
   "version": "1.0.0",
   "title": "Production API",
   "description": "High-performance enterprise REST API powered by Kirak",
@@ -198,6 +198,10 @@ Below is a fully populated `kirak.json` manifest illustrating all supported conf
   "openapi": {
     "enabled": true,
     "public": true
+  },
+
+  "sdk": {
+    "types": "../web/src/kirak.gen.d.ts"
   },
 
   "rate_limit": {
@@ -269,7 +273,7 @@ Below is a fully populated `kirak.json` manifest illustrating all supported conf
     "default_provider": "s3_media",
     "providers": {
       "s3_media": {
-        "type": "aws_s3",
+        "type": "aws",
         "bucket": "acme-media-prod",
         "region": "us-east-1",
         "visibility": "private"
@@ -346,6 +350,8 @@ Below is a fully populated `kirak.json` manifest illustrating all supported conf
 - `base_url` (`string`): Canonical public base URL used to assemble password reset links, verification emails, OAuth callback URLs, and payment return URLs given as a path (`payments.success_url`, `cancel_url`).
 - `log_level` (`string`, default: `"INFO"`): Standard logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`).
 - `log_output` (`string`, default: `"file"`): Logging target: `"file"` (writes to `kirak.log`), `"stdout"`, or `"both"`.
+- `log_max_size_mb` (`integer`, default: `5`): Size in megabytes at which `kirak.log` rotates.
+- `log_backup_count` (`integer`, default: `1`): Number of rotated log files kept.
 - `log_format` (`string`, default: `"text"`): Formatter style: `"text"` for standard human-readable terminal output or `"json"` for structured log collectors (e.g. CloudWatch, Google Cloud Logging).
 
 `log_level`, `log_output` and `log_format` apply to Kirak's modules and to the app's own loggers alike: a `logging.getLogger("shop.orders")` line goes to the same place, in the same format, with the request and user id. Kirak sets this up on the root logger when it starts, unless the app has already given the root logger a handler of its own. The HTTP client loggers `httpx` and `httpcore`, which log every request at INFO, start at WARNING; set their level in the app (`logging.getLogger("httpx").setLevel("INFO")`) to see those lines.
@@ -1259,7 +1265,7 @@ Credential check (`check()`): GET /indexes.
 | `region` | kirak.json | default `us-east-1` | Region of new indexes. |
 | `api_version` | kirak.json | default `2026-04` | Pinecone API version. |
 | `batch_size` | kirak.json | default `100` | Vectors per upsert request (at most 1000). |
-| `ready_timeout` | kirak.json | default `120` | Seconds create_index waits for the index to be ready. |
+| `ready_timeout` | kirak.json | default `120` | Seconds create_index waits for the index to be ready, and delete_index for it to be gone. |
 | `max_retries` | kirak.json | default `3` | Retries on rate limits and server errors. |
 | `timeout` | kirak.json | default `30.0` | Request timeout in seconds. |
 | `KIRAK_VECTOR_STORE_<INSTANCE>_API_KEY` | environment | required | Pinecone API key. |
@@ -1373,6 +1379,15 @@ Guide: [MCP](../modules/mcp.md). `allowed_hosts` lists the Host names the MCP en
 
 <!-- TABLE END: mcp-settings -->
 
+</details>
+
+<details>
+<summary><strong>16. Client Types (`sdk`)</strong></summary>
+
+The types for a TypeScript client of the API. The app does not read this section. See [`kirak gen types`](cli.md#kirak-gen-types).
+
+- `types` (`string`): File to write, ending in `.ts`, relative to the project folder (e.g. `"../web/src/kirak.gen.d.ts"`). `kirak gen types` writes it, and `kirak run` refreshes it when the project changes.
+- `register` (`boolean`, default: `true`): Whether the file types every client of the `kirak` npm package in the frontend. Set `false` for the second of two backends one app calls.
 </details>
 
 ---

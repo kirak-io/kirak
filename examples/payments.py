@@ -32,7 +32,7 @@ Secrets are read from KIRAK_PAYMENT_<INSTANCE>_<FIELD>.
 
 from fastapi import HTTPException, Request
 from kirak import create_kirak_app
-from kirak.core.context import set_request_context
+from kirak.core.context import reset_user_context, set_request_context, set_user_context
 from kirak.core.exceptions import KirakException
 import logging
 from typing import Optional
@@ -93,7 +93,7 @@ async def create_checkout_session(
     """
     Create a payment checkout session.
 
-    Every provider (Stripe, Razorpay, Square, PayPal, Paddle, Paystack, ...) saves a PENDING transaction record
+    Every provider (Stripe, Razorpay, Square, PayPal, Paddle, Paystack, ...) saves a pending transaction record
     internally -- do NOT duplicate it with kirak.create("transactions", ...).
 
     Example: POST /api/payments/create-checkout?user_id=0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f002a&amount=29.99
@@ -101,7 +101,7 @@ async def create_checkout_session(
     kirak = app.get_kirak()
     set_request_context(request)   # required so initiate_payment can identify the caller
 
-    user = await kirak.fetch("users", {"id": user_id, "select": "id,email,first_name,last_name"})
+    user = await kirak.fetch("users", {"id": user_id}, select="id,email,first_name,last_name")
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
     user_data = user["data"][0]
@@ -181,11 +181,7 @@ async def get_user_transactions(user_id: str, status: str = None, limit: int = 5
     if status:
         filters["payment_status"] = status
 
-    return await kirak.fetch("transactions", {
-        **filters,
-        "limit": limit,
-        "order_by": "-created_at",
-    })
+    return await kirak.fetch("transactions", filters, limit=limit, order_by="-created_at")
 
 
 @app.get("/api/transactions/{transaction_id}")
@@ -223,7 +219,7 @@ async def create_subscription(
     kirak = app.get_kirak()
     set_request_context(request)   # required so initiate_payment can identify the caller
 
-    user = await kirak.fetch("users", {"id": user_id, "select": "email,first_name,last_name"})
+    user = await kirak.fetch("users", {"id": user_id}, select="email,first_name,last_name")
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
     user_data = user["data"][0]
@@ -275,7 +271,7 @@ async def refund_transaction(
         raise HTTPException(status_code=404, detail="Transaction not found")
 
     txn_data = txn["data"][0]
-    if txn_data["payment_status"] != "COMPLETED":
+    if txn_data["payment_status"] != "completed":
         raise HTTPException(
             status_code=400,
             detail="Only completed transactions can be refunded",
@@ -298,36 +294,37 @@ async def refund_transaction(
 
 # ==================== Analytics ====================
 
+REVENUE_BY_PROVIDER = """
+query {
+  transactions_aggregate(payment_status: "completed", groupBy: "payment_service") {
+    payment_service
+    count
+    sum { amount net_amount }
+  }
+}
+"""
+
+
 @app.get("/api/analytics/revenue")
-async def revenue_analytics():
-    """Get revenue analytics."""
+async def revenue_analytics(request: Request):
+    """Completed revenue per payment provider. Admins only."""
     kirak = app.get_kirak()
+    caller = (await kirak.auth.get_current_user({"request": request})).get("data") or {}
+    if caller.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admins only")
 
-    total_revenue = await kirak.execute_query(
-        "SELECT SUM(amount) as total FROM payments_transactions WHERE payment_status = 'COMPLETED' AND deleted_at IS NULL",
-        fetch="one",
-    )
+    # Run as the caller, so the access rules of the payment models apply
+    token = set_user_context(caller)
+    try:
+        result = await kirak.graphql({"query": REVENUE_BY_PROVIDER})
+        recent = await kirak.fetch("transactions", {"payment_status": "completed"}, limit=10, order_by="-created_at")
+    finally:
+        reset_user_context(token)
 
-    by_service = await kirak.execute_query(
-        """
-        SELECT payment_service, COUNT(*) as transaction_count,
-               SUM(amount) as total_amount, SUM(net_amount) as total_net
-        FROM payments_transactions
-        WHERE payment_status = 'COMPLETED' AND deleted_at IS NULL
-        GROUP BY payment_service
-        """,
-        fetch="all",
-    )
-
-    recent = await kirak.fetch("transactions", {
-        "payment_status": "COMPLETED",
-        "limit": 10,
-        "order_by": "-created_at",
-    })
-
+    by_provider = (result.get("data") or {}).get("transactions_aggregate") or []
     return {
-        "total_revenue": total_revenue.get("total", 0) if total_revenue else 0,
-        "by_payment_service": by_service,
+        "total_revenue": sum(row["sum_amount"] for row in by_provider),
+        "by_payment_service": by_provider,
         "recent_transactions": recent["data"],
     }
 

@@ -315,6 +315,17 @@ def test_model_examples_pass_the_startup_checks():
     assert not problems, _report(problems)
 
 
+def test_complete_model_examples_have_an_index():
+    """A model shown with its schema and access is one users copy whole; without `indexes`,
+    `kirak validate` refuses it."""
+    from kirak.validation.models import INDEX_MISSING, check_models
+
+    missing = [where for where, models in _model_blocks()
+               for problem in check_models({k: v for k, v in models.items() if "access" in v}, extra=True)
+               if problem.code == INDEX_MISSING]
+    assert not missing, _report(missing)
+
+
 def test_the_model_check_catches_a_broken_example():
     broken = {"posts": {"table": "posts", "schema": {"title": {"type": "string"}},
                         "access": {"update": [{"role": "user", "condition": "author_id = {user_id}"}]}}}
@@ -339,6 +350,38 @@ WORDING_ALLOWED = {
     ("docs/modules/payments/paypal.md", "`PAYMENT.CAPTURE.DENIED` (the older name)"),
     ("docs/reference/redis.md", "previously-cached"),
 }
+
+
+HEADING = re.compile(r"^#{1,6} +(.+?) *#*$", re.MULTILINE)
+PAGE_LINK = re.compile(r"\]\(([^)\s:]*?)#([^)\s]+)\)")
+
+
+def _anchors(path: Path) -> Set[str]:
+    """The ids GitHub and kirak.io give a page's headings."""
+    text = FENCE.sub("", path.read_text(encoding="utf-8"))
+    anchors: Set[str] = set(re.findall(r'<a (?:id|name)="([^"]+)"', text))
+    for heading in HEADING.findall(text):
+        heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+        slug = base = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+        repeat = 0
+        while slug in anchors:
+            repeat += 1
+            slug = f"{base}-{repeat}"
+        anchors.add(slug)
+    return anchors
+
+
+def test_links_to_a_section_find_it():
+    broken = []
+    for path in PROSE:
+        if path.suffix != ".md":
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for page, anchor in PAGE_LINK.findall(line):
+                target = (path.parent / page).resolve() if page else path
+                if target.suffix == ".md" and (not target.is_file() or anchor not in _anchors(target)):
+                    broken.append(f"{path.relative_to(ROOT).as_posix()}:{number}: {page}#{anchor}")
+    assert not broken, _report(broken)
 
 
 def test_no_old_vs_new_or_roadmap_wording():

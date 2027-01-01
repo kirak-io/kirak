@@ -1,0 +1,18 @@
+{
+  "table": "documents",
+  "schema": {
+    "user_id": {"type": "uuid", "required": true, "label": "Owner"},
+    "doc_type": {"type": "string", "max_length": 20, "default": "document", "label": "Type"},
+    "filename": {"type": "string", "required": true, "label": "File name"},
+    "storage_path": {"type": "string", "required": true, "label": "Storage path"},
+    "status": {"type": "string", "max_length": 20, "default": "stored", "label": "Status"}
+  },
+  "indexes": [{"columns": ["user_id"]}],
+  "access": {
+    "fetch":   [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "count":   [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "create":  [{"role": "system"}],
+    "update":  [{"role": "admin"}],
+    "destroy": [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}]
+  }
+}

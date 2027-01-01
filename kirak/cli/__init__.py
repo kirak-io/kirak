@@ -14,6 +14,7 @@ Commands:
   kirak validate [KIND]      Check models, kirak.json, agent and mcp files (all problems at once);
                              --code also reads hooks, imports and routes in the Python files
   kirak schema               Export config-file JSON Schemas to .kirak/
+  kirak gen types            TypeScript types of the models and routes, for a client of the API
   kirak db makemigrations    Generate a migration from model changes (the first one creates every table)
   kirak db diff --against DIR  Compare the models with another project's; list the changes that drop data
   kirak db migrate           Apply all pending migrations

@@ -48,7 +48,7 @@ async def _generate_report(module, model_name: str, params: dict, current_user: 
     module.logger.info("Generating '%s' report for user %s", report_type, user_id)
 
     # Model-based access via the Kirak facade (fetch, create, update, delete, etc.)
-    result = await module._kirak.fetch("users", {"limit": params.get("limit", 10)})
+    result = await module._kirak.fetch("users", limit=params.get("limit", 10))
     rows = result.get("data", [])
 
     # Raw SQL is also available when needed -- still through the Kirak facade:
