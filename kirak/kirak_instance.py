@@ -22,6 +22,7 @@ from .core import module_registry
 logger = logging.getLogger(__name__)
 
 _MAX_REPORTED_FIELDS = 20
+TYPES_PATH = "/types.ts"
 
 
 def _load_early_manifest() -> Any:
@@ -1537,6 +1538,7 @@ class Kirak:
         self._mount_docs()
         self._install_openapi()
         self._guard_openapi()
+        self._mount_types()
         self._mount_root()
 
     def _register_body_size_limits(self, module_instance: Any, prefix: str) -> None:
@@ -1586,6 +1588,37 @@ class Kirak:
             return await serve(request)
 
         routes[index] = Route(self.app.openapi_url, openapi_json, include_in_schema=False)
+
+    def _mount_types(self) -> None:
+        """GET /types.ts: the types `kirak gen types` writes, for a frontend that has only the app's
+        URL. It says what openapi.json says, so it follows the same settings."""
+        openapi_cfg = getattr(getattr(self, "manifest", None), "openapi", None)
+        if openapi_cfg is None or self.app.openapi_url is None:
+            return
+        from functools import lru_cache
+
+        from fastapi import Request
+        from fastapi.responses import Response
+
+        from .docs.surface import DOCS_OWNER
+        from .docs.views import client_types
+
+        public = openapi_cfg.public
+
+        @lru_cache(maxsize=2)  # models and routes are fixed after startup
+        def types(register: bool) -> Any:
+            return client_types(self.app, self._api_surface(), register)
+
+        async def api_types(request: Request) -> Response:
+            if not public:
+                await self._require_signed_in(request)
+            body, etag = types(request.query_params.get("register") != "false")
+            if request.headers.get("if-none-match") == etag:
+                return Response(status_code=304, headers={"ETag": etag})
+            return Response(content=body, media_type="text/plain; charset=utf-8", headers={"ETag": etag})
+
+        with self._routes_owned_by(DOCS_OWNER):
+            self.app.add_api_route(TYPES_PATH, api_types, methods=["GET"], include_in_schema=False)
 
     async def _require_signed_in(self, request: Any) -> None:
         """401 unless the request carries a valid credential: any role but guest."""

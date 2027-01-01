@@ -327,7 +327,7 @@ Credential check (`check()`): None: Telr has no read-only call; the offline chec
 2. **Explicit Routing:** Pass `"provider": "<instance_name>"` in operation parameters to route to a specific gateway instance.
 3. **Allow-List Isolation:** Only instances declared in `kirak.json` can be invoked. Unknown names fail immediately with `PROVIDER_NOT_CONFIGURED` (400).
 4. **Secret Storage Convention:** Secrets are **never** stored in `kirak.json`. They are read from environment variables following the convention:
-   $$\text{KIRAK\_PAYMENT\_}\langle\text{INSTANCE}\rangle\text{\_}\langle\text{FIELD}\rangle$$
+   `KIRAK_PAYMENT_<INSTANCE>_<FIELD>`
    *(e.g., `KIRAK_PAYMENT_STRIPE_SECRET_KEY`, `KIRAK_PAYMENT_RAZORPAY_KEY_SECRET`).*
 5. **Gateway Call Timeouts:** Gateway calls enforce a default 15-second timeout. Set `"timeout": 20` inside an instance entry to override.
 
@@ -549,7 +549,7 @@ sequenceDiagram
     Note over Customer,KirakAPI: UNTRUSTED / INCOMPLETE PATH (Return URL)
     Gateway-->>Customer: Redirect to success_url?tid=...
     Customer->>AppFrontend: Loads Success Page
-    AppFrontend->>KirakAPI: GET /payments/verify (Optional Status Check)
+    AppFrontend->>KirakAPI: Read the order from your own model (Optional Status Check)
     KirakAPI-->>AppFrontend: Status: pending / processing
     Note over AppFrontend: DO NOT fulfill order here!
     end
@@ -614,7 +614,7 @@ result = await kirak.payments.refund_payment({
 })
 ```
 
-1. **Balance Check:** If `amount` exceeds the remaining refundable balance ($\text{charged total} - \text{settled refunds} - \text{refunds in flight}$), Kirak rejects the call with `REFUND_EXCEEDS_REMAINING` (400) without calling the gateway.
+1. **Balance Check:** If `amount` exceeds the remaining refundable balance (charged total - settled refunds - refunds in flight), Kirak rejects the call with `REFUND_EXCEEDS_REMAINING` (400) without calling the gateway.
 2. **Idempotency Protection:** The refund request is recorded in `payments_refunds` before the gateway call is executed. Replays with the same `idempotency_key` return the original refund status without duplicate financial movement.
 
 The result's `status` is the same on every provider: `succeeded` (the refund went through and is recorded), `requested` (the gateway accepted it; its webhook records it later) or `failed`. The gateway's own status is in `gateway_status` (Stripe `succeeded` / `pending`, Razorpay `processed`, PayPal `completed`...).
@@ -844,7 +844,7 @@ status = result["data"]["status"]
 ### 10.1 Webhook Router & Lifecycle
 
 Kirak automatically mounts a unified webhook listener route:
-$$\text{POST /payments/webhook/}\{instance\}$$
+`POST /payments/webhook/{instance}`
 
 ```mermaid
 flowchart TD
@@ -911,7 +911,7 @@ async def handle_payment_events(result):
 | `refund_completed` | Refund confirmed and settled at gateway |
 | `dispute_created` | Customer bank filed a chargeback against a payment |
 | `dispute_updated` | Chargeback evidence reviewed or dispute status modified |
-| `payment_amount_mismatch` | Paid amount does not match stored unit price $\times$ quantity |
+| `payment_amount_mismatch` | Paid amount does not match stored unit price x quantity |
 | `payment_method_saved` | Reusable payment method vaulted successfully |
 | `payment_method_removed` | Saved method revoked at gateway |
 

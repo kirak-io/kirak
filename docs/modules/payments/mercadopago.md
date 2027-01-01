@@ -22,7 +22,7 @@ In [Mercado Pago Developers (Your Integrations)](https://www.mercadopago.com/dev
 2. Under **Production credentials** or **Test credentials**, copy the **Access Token**.
 
 ### Step 2: Configure Webhooks
-In your application $\rightarrow$ **Webhooks**:
+In your application -> **Webhooks**:
 1. Set the **URL** to: `https://your-domain.com/payments/webhook/mercadopago`.
 2. Select the event topics: **Payments**, **Plans and subscriptions** (subscription preapproval and authorized payment), and **Chargebacks**.
 3. Copy the generated **Secret signature**.

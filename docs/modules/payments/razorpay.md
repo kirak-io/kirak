@@ -18,7 +18,7 @@ pip install "kirak[payments-razorpay]"
 
 ### Step 1: Obtain API Keys
 In the [Razorpay Dashboard](https://dashboard.razorpay.com/):
-1. Navigate to **Account & Settings** $\rightarrow$ **API Keys**.
+1. Navigate to **Account & Settings** -> **API Keys**.
 2. Generate a **Key ID** (`rzp_test_...` or `rzp_live_...`) and **Key Secret**.
 
 ### Step 2: Configure `kirak.json`
@@ -51,7 +51,7 @@ KIRAK_PAYMENT_RAZORPAY_WEBHOOK_SECRET=your_chosen_secret   # Entered in Step 4
 
 ## 3. Configuring Webhooks
 
-In the Razorpay Dashboard, navigate to **Settings** $\rightarrow$ **Webhooks** $\rightarrow$ **Add New Webhook**:
+In the Razorpay Dashboard, navigate to **Settings** -> **Webhooks** -> **Add New Webhook**:
 1. **Webhook URL:** `https://your-domain.com/payments/webhook/razorpay`
 2. **Secret:** Choose a strong secret string and set it as `KIRAK_PAYMENT_RAZORPAY_WEBHOOK_SECRET`.
 3. **Select at minimum the following events:**

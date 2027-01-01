@@ -299,7 +299,7 @@ OPERATIONS = (
             ParamSpec("filename", STRING, "Original file name.", default="image.jpg"),
             _PATH,
             ParamSpec("thumbnails", ARRAY, "Thumbnail sizes: [{\"name\", \"width\", \"height\"}], or true for "
-                      "storage.default_thumbnails.", items=OBJECT),
+                      "storage.default_thumbnails.", items=OBJECT, or_boolean=True),
             _PROVIDER,
         ),
         result=_result({

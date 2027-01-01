@@ -776,8 +776,10 @@ class BaseModule:
     async def _run_operation(self, model_name, operation: str, payload: Any, current_user: Any) -> Any:
         """The before-hooks, then the operation. For a write, the fields the hooks set pass the
         caller's write rules (kirak.core.hook_fields); they are still validated like any field."""
-        from kirak.core.hook_fields import WRITE_OPERATIONS, hook_written, snapshot, written_fields
+        from kirak.core.hook_fields import WRITE_OPERATIONS, hook_written, snapshot, with_data, written_fields
 
+        if operation in WRITE_OPERATIONS:
+            payload = with_data(payload)
         before = snapshot(payload) if operation in WRITE_OPERATIONS else None
         payload = await self.run_hooks(model_name, "before_"+operation, payload, current_user)
         with hook_written(written_fields(before, payload) if before is not None else frozenset()):

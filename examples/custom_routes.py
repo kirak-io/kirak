@@ -15,7 +15,7 @@ Patterns demonstrated:
   rows and an admin's view of all rows.
 - summary= and tags= so the routes are described in GET /docs.
 
-Models directory: ./models/ (transactions.json: users own their rows; the
+Models directory: ./models/ (orders.json: users own their rows; the
 "search" rules there cover the aggregates).
 """
 
@@ -49,22 +49,22 @@ async def as_caller(request: Request) -> AsyncIterator[Dict]:
         reset_user_context(token)
 
 
-# GraphQL aggregate: one row per payment status, with the count and the total amount.
-# The transactions access rules decide which rows are summed (search rules).
+# GraphQL aggregate: one row per order status, with the count and the total amount.
+# The orders access rules decide which rows are summed (search rules).
 TOTALS_BY_STATUS = """
 query ($since: String) {
-  transactions_aggregate(created_at: { gte: $since }, groupBy: "payment_status") {
-    payment_status
+  orders_aggregate(created_at: { gte: $since }, groupBy: "status") {
+    status
     count
     sum { amount }
   }
 }
 """
 
-TOTALS_BY_SERVICE = """
+TOTALS_BY_CHANNEL = """
 query ($since: String) {
-  transactions_aggregate(payment_status: "completed", created_at: { gte: $since }, groupBy: "payment_service") {
-    payment_service
+  orders_aggregate(status: "completed", created_at: { gte: $since }, groupBy: "channel") {
+    channel
     count
     sum { amount net_amount }
   }
@@ -86,34 +86,34 @@ def _rows(result: Dict, root: str) -> list:
 
 @app.get("/api/me/spending", summary="My spending by status", tags=["me"])
 async def my_spending(request: Request, days: int = 30):
-    """Totals of the caller's own transactions over the last `days` days.
+    """Totals of the caller's own orders over the last `days` days.
 
-    The query has no user filter: the transactions rule
+    The query has no user filter: the orders rule
     `user_id = {user_id}` limits it to the caller's rows.
     """
     kirak = request.app.state.kirak
     async with as_caller(request):
         result = await kirak.graphql({"query": TOTALS_BY_STATUS, "variables": {"since": _since(days)}})
     return {"days": days, "by_status": [
-        {"status": r["payment_status"], "count": r["count"], "amount": r["sum_amount"]}
-        for r in _rows(result, "transactions_aggregate")
+        {"status": r["status"], "count": r["count"], "amount": r["sum_amount"]}
+        for r in _rows(result, "orders_aggregate")
     ]}
 
 
-@app.get("/api/me/transactions/recent", summary="My latest transactions", tags=["me"])
-async def my_recent_transactions(request: Request, limit: int = 10):
-    """The caller's latest transactions, newest first -- the same access rules as
-    POST /transactions/fetch, plus field rules (payment_meta stays hidden)."""
+@app.get("/api/me/orders/recent", summary="My latest orders", tags=["me"])
+async def my_recent_orders(request: Request, limit: int = 10):
+    """The caller's latest orders, newest first -- the same access rules as
+    POST /orders/fetch, plus field rules (internal_note stays hidden)."""
     kirak = request.app.state.kirak
     async with as_caller(request):
-        return await kirak.fetch("transactions", {"limit": min(limit, 50), "order_by": "-created_at"})
+        return await kirak.fetch("orders", limit=min(limit, 50), order_by="-created_at")
 
 
 # ==================== An admin report ====================
 
-@app.get("/api/reports/revenue", summary="Revenue by payment service", tags=["reports"])
+@app.get("/api/reports/revenue", summary="Revenue by sales channel", tags=["reports"])
 async def revenue_report(request: Request, days: int = 30):
-    """Completed revenue per payment service. Admins only.
+    """Completed revenue per sales channel. Admins only.
 
     The role check makes the endpoint admin-only; the access rules still apply to
     the query (an admin rule without a condition sees every row).
@@ -122,11 +122,11 @@ async def revenue_report(request: Request, days: int = 30):
     async with as_caller(request) as caller:
         if caller.get("role") != "admin":
             raise HTTPException(status_code=403, detail="Admins only")
-        result = await kirak.graphql({"query": TOTALS_BY_SERVICE, "variables": {"since": _since(days)}})
-    return {"days": days, "by_service": [
-        {"service": r["payment_service"], "count": r["count"],
+        result = await kirak.graphql({"query": TOTALS_BY_CHANNEL, "variables": {"since": _since(days)}})
+    return {"days": days, "by_channel": [
+        {"channel": r["channel"], "count": r["count"],
          "amount": r["sum_amount"], "net_amount": r["sum_net_amount"]}
-        for r in _rows(result, "transactions_aggregate")
+        for r in _rows(result, "orders_aggregate")
     ]}
 
 

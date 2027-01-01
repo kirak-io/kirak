@@ -42,7 +42,7 @@ PINECONE = ProviderSpec(
         SettingSpec("region", STRING, "Region of new indexes.", default="us-east-1"),
         SettingSpec("api_version", STRING, "Pinecone API version.", default="2026-04"),
         SettingSpec("batch_size", INTEGER, "Vectors per upsert request (at most 1000).", default=100),
-        SettingSpec("ready_timeout", INTEGER, "Seconds create_index waits for the index to be ready.", default=120),
+        SettingSpec("ready_timeout", INTEGER, "Seconds create_index waits for the index to be ready, and delete_index for it to be gone.", default=120),
         _MAX_RETRIES,
         _TIMEOUT,
     ),

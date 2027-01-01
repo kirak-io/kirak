@@ -42,10 +42,7 @@ async def send_welcome_email(user_id: str):
     kirak = app.get_kirak()
 
     # Get user
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "id,email,first_name"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="id,email,first_name")
 
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
@@ -91,10 +88,7 @@ async def send_welcome_email_template(user_id: str):
     kirak = app.get_kirak()
 
     # Get user
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "id,email,first_name"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="id,email,first_name")
 
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
@@ -126,10 +120,7 @@ async def send_invoice_email(user_id: str, order_id: str):
     """
     kirak = app.get_kirak()
 
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "id,email,first_name"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="id,email,first_name")
 
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
@@ -160,10 +151,7 @@ async def send_verification_sms(user_id: str):
     kirak = app.get_kirak()
 
     # Get user phone number
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "id,phone_number"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="id,phone_number")
 
     if not user["data"] or not user["data"][0]["phone_number"]:
         raise HTTPException(status_code=400, detail="User has no phone number")
@@ -191,10 +179,7 @@ async def send_push_notification(user_id: str):
     kirak = app.get_kirak()
 
     # Get user device token
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "id,device_token"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="id,device_token")
 
     if not user["data"] or not user["data"][0]["device_token"]:
         raise HTTPException(status_code=400, detail="User has no device token")
@@ -310,10 +295,7 @@ async def notify_order_shipped(user_id: str, order_id: str):
     kirak = app.get_kirak()
 
     # Get user details
-    user = await kirak.fetch("users", {
-        "id": user_id,
-        "select": "email,phone_number,device_token"
-    })
+    user = await kirak.fetch("users", {"id": user_id}, select="email,phone_number,device_token")
 
     if not user["data"]:
         raise HTTPException(status_code=404, detail="User not found")
@@ -418,11 +400,7 @@ async def broadcast_notification(
     if user_role:
         filters["role"] = user_role
 
-    users = await kirak.fetch("users", {
-        **filters,
-        "select": "id",
-        "limit": 1000  # Batch limit
-    })
+    users = await kirak.fetch("users", filters, select="id", limit=1000)  # Batch limit
 
     if not users["data"]:
         return {"message": "No users found"}

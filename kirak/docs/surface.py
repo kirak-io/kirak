@@ -25,6 +25,7 @@ from kirak.catalog.specs.core import CRUD_OPERATIONS
 from kirak.core.access import AccessPolicyEngine
 from kirak.core.model_schemas import FieldInfo, model_fields
 from kirak.core.operations.graphql import _mutation_model, mutation_root_name
+from kirak.core.operations.upsert import _key_columns
 from kirak.core.route_operation import FILLED_KEY, OPERATION_KEY, PATH_FILLS_KEY
 from kirak.core.utils.crud_rate_limit import effective_rate_limit
 
@@ -67,6 +68,7 @@ class ModelInfo:
     owner_fields: List[OwnerField] = field(default_factory=list)
     tenant_column: Optional[str] = None      # rows limited to the caller's tenants by this column
     creator_role: Optional[str] = None       # tenant table only: the role its creator gets
+    upsert_keys: List[Tuple[str, ...]] = field(default_factory=list)  # each a whole key upsert's where can name
 
     @property
     def is_tenant_table(self) -> bool:
@@ -199,6 +201,7 @@ def _model(name: str, config: Dict[str, Any], models: Dict[str, Any], manifest_r
         owner_fields=_owner_fields(rule_ops.get("create", [])),
         tenant_column=AccessPolicyEngine._tenant_column(config),
         creator_role=_creator_role(config),
+        upsert_keys=[tuple(sorted(key)) for key in _key_columns(config)],
     )
 
 

@@ -29,7 +29,7 @@ import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 _SCHEMA_REF = "#/components/schemas/"
 _PARAMETER_REF = "#/components/parameters/"
@@ -143,6 +143,54 @@ def _crud(surface: Any, document: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return {"prefix": surface.crud_prefix, "models": models, "graphql": graphql}
 
 
+def _build(root: Path) -> Tuple[Any, Any]:
+    """(app, its ApiSurface): the project's app built as at import, never started."""
+    os.chdir(root)  # kirak.json and agents/ are read from the working directory, as at startup
+    _placeholder_secrets(root)
+
+    from fastapi import FastAPI
+
+    from kirak.core.base_module import LOG_OUTPUT_STDOUT, configure_log_output
+    from kirak.core.runtime import set_build_at_import
+    from kirak.docs.surface import build_api_surface
+    from kirak.kirak_instance import Kirak, enabled_modules
+
+    set_build_at_import()
+    # A root logger with a handler is left alone (configure_app_logger), so no logs/ directory
+    logging.getLogger().addHandler(logging.StreamHandler(sys.stderr))
+    app = FastAPI()
+    # Log lines go to stdout, which the caller reads as the answer
+    with contextlib.redirect_stdout(sys.stderr):
+        kirak = Kirak(app=app, models_path=str(root / "models"), enable_middleware=False)
+        configure_log_output(LOG_OUTPUT_STDOUT)  # before prepare() makes the module loggers
+        kirak.prepare()
+        kirak.mount_routers(modules=enabled_modules(kirak))
+        return app, build_api_surface(kirak, app)
+
+
+def describe_built(app: Any, surface: Any, custom: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """What a typed client of a built app needs (kirak.docs.client_types)."""
+    from kirak.docs.client_types import client_description
+    from kirak.docs.markdown import _is_system
+    from kirak.docs.openapi import build_openapi
+
+    document = build_openapi(app, surface)
+    modules = {name: [(e, _described(document, e.method, e.path)) for e in endpoints]
+               for name, endpoints in surface.modules.items() if not _is_system(name)}
+    return client_description(surface, modules, custom)
+
+
+def describe_client(root: Union[str, Path]) -> Dict[str, Any]:
+    """What a typed client of the project's API needs (kirak.docs.client_types), read like
+    describe_project and with the same effects on its process."""
+    from kirak.docs.code_routes import code_routes
+
+    root = Path(root).resolve()
+    app, surface = _build(root)
+    with contextlib.redirect_stdout(sys.stderr):
+        return describe_built(app, surface, code_routes(root)["routes"])
+
+
 def describe_project(root: Union[str, Path]) -> Dict[str, Any]:
     """The project's HTTP API:
 
@@ -160,31 +208,14 @@ def describe_project(root: Union[str, Path]) -> Dict[str, Any]:
     an invalid kirak.json, models or agents file.
     """
     root = Path(root).resolve()
-    os.chdir(root)  # kirak.json and agents/ are read from the working directory, as at startup
-    _placeholder_secrets(root)
-
-    from fastapi import FastAPI
+    app, surface = _build(root)
 
     from kirak.catalog.specs import MODULES_BY_NAME
-    from kirak.core.base_module import LOG_OUTPUT_STDOUT, configure_log_output
-    from kirak.core.runtime import set_build_at_import
     from kirak.docs.code_routes import code_routes
     from kirak.docs.markdown import _ADMIN_SUMMARY, _is_system
     from kirak.docs.openapi import build_openapi
-    from kirak.docs.surface import build_api_surface
-    from kirak.kirak_instance import Kirak, enabled_modules
 
-    set_build_at_import()
-    # A root logger with a handler is left alone (configure_app_logger), so no logs/ directory
-    logging.getLogger().addHandler(logging.StreamHandler(sys.stderr))
-    app = FastAPI()
-    # Log lines go to stdout, which the caller reads as the answer
     with contextlib.redirect_stdout(sys.stderr):
-        kirak = Kirak(app=app, models_path=str(root / "models"), enable_middleware=False)
-        configure_log_output(LOG_OUTPUT_STDOUT)  # before prepare() makes the module loggers
-        kirak.prepare()
-        kirak.mount_routers(modules=enabled_modules(kirak))
-        surface = build_api_surface(kirak, app)
         document = build_openapi(app, surface)
 
     modules: List[Dict[str, Any]] = []

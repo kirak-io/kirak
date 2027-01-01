@@ -104,7 +104,7 @@ class TestCrud:
     def test_returns_column(self, doc):
         crud = _section(doc, "CRUD Operations")
         assert "| Returns (`data`) |" in crud
-        assert "| `{updated_count, id}` |" in crud and "| `{restored_count}` |" in crud
+        assert "| `{updated_count, id}`, `id` a list" in crud and "updated_ids" in crud and "| `{restored_count}` |" in crud
         assert "REST does not expand relationships" in crud
 
     def test_filter_operators_match_the_parser(self, doc):

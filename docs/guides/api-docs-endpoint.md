@@ -60,9 +60,17 @@ The `/openapi.json` document replaces generic wildcard paths with concrete, mode
 | `x-kirak-field-access` | Record schemas | Field-level read and write permission arrays |
 | `x-kirak-effect` | Module routes that run an operation | `read`, `write` or `destructive` |
 
+Each CRUD operation describes its `200` answer: the success envelope with what the operation returns as `data`. Where the answer depends on the request, the schema lists each shape under `anyOf`: `count` with or without `group_by`, and `create` and `update` with one record or a list. A filter parameter has the type of its field.
+
 A module route that runs a catalog operation (such as `POST /auth/login`) also gets the operation's description, its params as the JSON request body, and, where the operation declares what it answers, a `200` response: the success envelope with that shape as `data`, with an example value on the main fields. Every module operation declares its answer, except those that answer a browser or another service (the webhooks, the integrations connect steps) and the HTML pages. A route that runs no operation declares its answer itself: the `admin`, `scheduler`, `notifications` inbox, preferences and `send-multi` routes and `GET /ai/agents` in the same envelope, the `monitoring` routes as the plain JSON they answer (`GET /monitoring/metrics` answers OpenMetrics text, so it has no JSON schema). The envelope's `pagination` is an object or `null`. A `payments` or `notifications` answer lists the keys every provider sends; a provider may add its own, such as the gateway's object. A route that answers with an HTML page or a redirect keeps its own response (`GET /auth/{provider}/login` is documented as `307`, the integrations connect and callback routes as `302`, or `303` for a form POST callback).
 
 A module route serves every provider instance of its module, so its path stays a template (`/payments/webhook/{service}`, `/integrations/{name}/connect`). Where a path or query parameter, or a JSON or form body field, takes an instance name (the payments and storage `provider`, the integrations `{name}`), its schema has an `enum` of the instances configured in `kirak.json`, so a client or an LLM sees which names work. A param the route takes from its path is not repeated as a body field. MCP servers are not in `/openapi.json`: they speak MCP, not REST, and `/docs` lists them with their tools.
+
+---
+
+## TypeScript Types (`/types.ts`)
+
+`GET /types.ts` answers the types [`kirak gen types`](../reference/cli.md#kirak-gen-types) writes, for a frontend that has the app's URL and not its project. They name what `/openapi.json` describes, so they follow the same `openapi.enabled` and `openapi.public` settings. `?register=false` is the command's `--no-register`.
 
 ---
 
@@ -103,8 +111,8 @@ Configure endpoint visibility in `kirak.json`:
 
 * `docs.enabled: false` -- Disables the `/docs` route entirely (`404 NOT_FOUND`).
 * `docs.public: false` -- Requires authentication to view `/docs` (`401 MISSING_TOKEN` for guests).
-* `openapi.enabled: false` -- Disables `/openapi.json` (`404 NOT_FOUND`).
-* `openapi.public: false` -- Requires authentication to view `/openapi.json`.
+* `openapi.enabled: false` -- Disables `/openapi.json` and `/types.ts` (`404 NOT_FOUND`).
+* `openapi.public: false` -- Requires authentication to view `/openapi.json` and `/types.ts`.
 
 > [!SECURITY]
 > For production deployments where the API structure should not be publicly discoverable, set both `docs.public` and `openapi.public` to `false` in `kirak.json`.

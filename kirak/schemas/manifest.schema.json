@@ -210,10 +210,19 @@
     "openapi": {
       "type": "object",
       "additionalProperties": false,
-      "description": "GET /openapi.json: the OpenAPI 3.1 document, with one set of CRUD paths per model.",
+      "description": "GET /openapi.json: the OpenAPI 3.1 document, with one set of CRUD paths per model. And GET /types.ts: the same as TypeScript types.",
       "properties": {
         "enabled": {"type": "boolean", "description": "Serve it. false registers no route (404). Does not affect /docs. Default true."},
         "public": {"type": "boolean", "description": "Serve it without a credential. false requires a signed-in caller or an API key. Independent of docs.public. Default true."}
+      }
+    },
+    "sdk": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The types for a TypeScript client of the API, written by kirak gen types.",
+      "properties": {
+        "types": {"type": "string", "pattern": "\\.ts$", "description": "File to write, relative to the project folder (e.g. ../web/src/kirak.gen.d.ts). kirak gen types writes it, and kirak run refreshes it when the project changes."},
+        "register": {"type": "boolean", "description": "Type every client of the kirak npm package in the frontend. false for the second of two backends one app calls. Default true."}
       }
     },
     "auth": {

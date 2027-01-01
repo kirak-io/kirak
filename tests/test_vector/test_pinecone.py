@@ -25,11 +25,13 @@ def _error(status, code, message):
 
 
 class _FakePinecone:
-    """Control plane at api.pinecone.io, data plane at <name>.svc.test. New indexes start not ready."""
+    """Control plane at api.pinecone.io, data plane at <name>.svc.test. New indexes start not ready;
+    a deleted index stays listed as Terminating for polls_until_gone describe calls, as on Pinecone."""
 
-    def __init__(self, polls_until_ready=1):
+    def __init__(self, polls_until_ready=1, polls_until_gone=0):
         self.indexes = {}
         self.polls_until_ready = polls_until_ready
+        self.polls_until_gone = polls_until_gone
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content) if request.content else {}
@@ -50,18 +52,29 @@ class _FakePinecone:
         if name not in self.indexes:
             return _error(404, "NOT_FOUND", f"Index {name} not found.")
         if request.method == "DELETE":
-            del self.indexes[name]
+            if self.polls_until_gone:
+                self.indexes[name]["terminating_polls"] = 0
+            else:
+                del self.indexes[name]
             return httpx.Response(202)
-        self.indexes[name]["polls"] += 1
+        idx = self.indexes[name]
+        if "terminating_polls" in idx:
+            idx["terminating_polls"] += 1
+            if idx["terminating_polls"] > self.polls_until_gone:
+                del self.indexes[name]
+                return _error(404, "NOT_FOUND", f"Index {name} not found.")
+            return httpx.Response(200, json=self._describe(name))
+        idx["polls"] += 1
         return httpx.Response(200, json=self._describe(name))
 
     def _describe(self, name):
         idx = self.indexes[name]
+        ready = idx["polls"] >= self.polls_until_ready and "terminating_polls" not in idx
+        state = "Terminating" if "terminating_polls" in idx else "Ready" if ready else "Initializing"
         return {
             "name": name, "dimension": idx["create"]["dimension"], "metric": idx["create"]["metric"],
             "host": f"{name}.svc.test", "spec": idx["create"]["spec"],
-            "status": {"ready": idx["polls"] >= self.polls_until_ready,
-                       "state": "Ready" if idx["polls"] >= self.polls_until_ready else "Initializing"},
+            "status": {"ready": ready, "state": state},
         }
 
     def _data(self, name, request, body):
@@ -160,6 +173,30 @@ class TestIndexes:
             ("a", 3, "cosine"), ("b", 4, "euclidean")]
         await provider.delete_index("a")
         assert [i["name"] for i in await provider.list_indexes()] == ["b"]
+
+    async def test_delete_waits_until_gone(self, server):
+        srv = server(_FakePinecone(polls_until_gone=2))
+        provider = _pinecone()
+        await provider.create_index("docs", 3)
+        srv.sleeps.clear()
+        await provider.delete_index("docs")
+        assert await provider.list_indexes() == []
+        assert srv.sleeps == [2.0, 2.0]
+
+    async def test_delete_then_recreate_same_name(self, server):
+        server(_FakePinecone(polls_until_gone=2))
+        provider = _pinecone()
+        await provider.create_index("docs", 3)
+        await provider.delete_index("docs")
+        assert (await provider.create_index("docs", 4))["dimensions"] == 4
+
+    async def test_delete_does_not_wait_past_the_timeout(self, server):
+        srv = server(_FakePinecone(polls_until_gone=100))
+        provider = _pinecone(ready_timeout=4)
+        await provider.create_index("docs", 3)
+        srv.sleeps.clear()
+        await provider.delete_index("docs")
+        assert srv.sleeps == [2.0, 2.0]
 
     @pytest.mark.parametrize("op", ["describe_index", "delete_index"])
     async def test_unknown_index_is_404(self, server, op):

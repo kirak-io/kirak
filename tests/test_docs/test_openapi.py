@@ -121,6 +121,40 @@ class TestOperations:
         assert "requestBody" not in delete and "title" in [p.get("name") for p in delete["parameters"]]
         assert search["x-kirak-searchable"] == ["title"]
 
+    def test_filter_parameters_have_the_fields_type(self, make_app):
+        models = {"items": {"table": "items", "access": {"fetch": [{"role": "guest"}], "destroy": [{"role": "admin"}]},
+                            "schema": {"views": {"type": "integer"}, "price": {"type": "decimal"},
+                                       "live": {"type": "boolean"}, "day": {"type": "date"},
+                                       "kind": {"type": "string", "enum": ["a", "b"], "default": "a"}}}}
+        _, app = make_app(models=models)
+        doc = app.openapi()
+        validate(doc)
+        for path, method in (("/api/items/fetch", "get"), ("/api/items/destroy", "delete")):
+            types = {p["name"]: p["schema"] for p in doc["paths"][path][method]["parameters"] if "name" in p}
+            assert types["views"] == {"type": "integer"} and types["price"] == {"type": "number"}
+            assert types["live"] == {"type": "boolean"} and types["day"] == {"type": "string", "format": "date"}
+            assert types["kind"] == {"type": "string", "enum": ["a", "b"]}
+            assert types["id"] == {"type": "string", "format": "uuid"}
+
+    def test_every_crud_operation_describes_its_answer(self, built):
+        for path, methods in built[0]["paths"].items():
+            if not path.startswith(("/api/posts/", "/api/tags/")):
+                continue
+            for operation in methods.values():
+                schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+                assert schema["allOf"][1]["properties"]["data"], path
+
+    def test_count_groups_by_a_readable_field(self, built):
+        count = built[0]["paths"]["/api/posts/count"]["get"]
+        fields = count["parameters"][0]["schema"]["enum"]
+        assert "status" in fields and "password" not in fields
+
+    def test_a_bulk_update_takes_records_with_their_id_and_no_where(self, built):
+        body = built[0]["paths"]["/api/posts/update"]["put"]["requestBody"]["content"]["application/json"]["schema"]
+        single, bulk = body["anyOf"]
+        assert single["required"] == ["where", "data"] and bulk["required"] == ["data"]
+        records = body["properties"]["data"]["oneOf"][1]
+        assert records["type"] == "array" and records["items"]["allOf"][1]["required"] == ["id"]
     def test_graphql_lists_root_fields(self, built):
         graphql = built[0]["paths"]["/api/graphql"]["post"]
         assert graphql["x-kirak-graphql"]["posts"]["query"] == ["posts", "posts_aggregate"]

@@ -247,7 +247,8 @@ def _internal_models(module: ModuleSpec) -> List[str]:
 
 
 def _param_schema(param: ParamSpec) -> Dict[str, Any]:
-    schema: Dict[str, Any] = {"type": param.type, "description": param.description}
+    schema: Dict[str, Any] = {"type": [param.type, "boolean"] if param.or_boolean else param.type,
+                              "description": param.description}
     if param.enum:
         schema["enum"] = list(param.enum)
     if param.format:

@@ -245,7 +245,7 @@ A 2xx answer means sent. The call times out after 5 seconds and is not retried. 
     },
     "accessToken": "eyJhbGciOi...",
     "refreshToken": "eyJhbGciOi...",
-    "expiresIn": 3600
+    "expiresIn": 900
   }
 }
 ```

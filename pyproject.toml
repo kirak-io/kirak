@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kirak"
-version = "1.1.1"
+version = "1.1.2"
 description = "The open-source runtime for rapid API development. Built on FastAPI."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -72,6 +72,9 @@ dependencies = [
     "pydantic>=2.11.0,<3.0.0",
     "email-validator>=2.2.0",
     "jsonschema>=4.18.0,<5.0.0",  # Config file validation; 4.18 adds referencing (local $ref)
+    # jsonschema needs it. Smart App Control on Windows blocks the unsigned files of 2026.12.2;
+    # remove this line once a newer release loads there.
+    "rpds-py<2026.12; sys_platform == 'win32'",
 
     # Configuration
     "python-dotenv>=1.1.0",

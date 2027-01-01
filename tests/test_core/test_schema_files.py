@@ -80,7 +80,7 @@ class TestManifestSchemaMatchesTheCode:
         from kirak.core import manifest as m
         return {
             "database": m.DatabaseManifest, "branding": m.BrandingManifest, "cors": m.CorsManifest,
-            "docs": m.DocsManifest, "openapi": m.OpenAPIManifest,
+            "docs": m.DocsManifest, "openapi": m.OpenAPIManifest, "sdk": m.SdkManifest,
             "auth": m.AuthManifest, "rate_limit": m.RateLimitManifest, "cache": m.CacheManifest,
             "notifications": m.NotificationsManifest, "storage": m.StorageManifest,
             "scheduler": m.SchedulerManifest, "monitoring": m.MonitoringManifest, "ai": m.AIManifest,

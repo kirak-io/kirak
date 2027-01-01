@@ -123,7 +123,7 @@ Credential check (`check()`): GET /indexes.
 | `region` | kirak.json | default `us-east-1` | Region of new indexes. |
 | `api_version` | kirak.json | default `2026-04` | Pinecone API version. |
 | `batch_size` | kirak.json | default `100` | Vectors per upsert request (at most 1000). |
-| `ready_timeout` | kirak.json | default `120` | Seconds create_index waits for the index to be ready. |
+| `ready_timeout` | kirak.json | default `120` | Seconds create_index waits for the index to be ready, and delete_index for it to be gone. |
 | `max_retries` | kirak.json | default `3` | Retries on rate limits and server errors. |
 | `timeout` | kirak.json | default `30.0` | Request timeout in seconds. |
 | `KIRAK_VECTOR_STORE_<INSTANCE>_API_KEY` | environment | required | Pinecone API key. |
@@ -261,6 +261,8 @@ indexes = (await kirak.vector.list_indexes({}))["data"]["indexes"]
 # Delete index:
 await kirak.vector.delete_index({"name": "old-index"})
 ```
+
+Pinecone creates and deletes indexes in the background. `create_index` waits until the index is ready, and `delete_index` until it is gone, so the same name can be created again right away. Each waits up to the provider's `ready_timeout`.
 
 `create_index` and `describe_index` (and each entry of `list_indexes`) return the same keys on every store: `{"name", "dimensions", "metric", "ready"}` (`ready`: the index takes upserts and queries), plus the store's own extras (Pinecone's `host`, S3 Vectors' `arn`).
 

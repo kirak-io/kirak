@@ -1,0 +1,16 @@
+{
+  "table": "profiles",
+  "schema": {
+    "user_id": {"type": "uuid", "required": true, "unique": true, "label": "User"},
+    "avatar_path": {"type": "string", "label": "Avatar file"},
+    "avatar_url": {"type": "string", "label": "Avatar"},
+    "avatar_sm": {"type": "string", "label": "Avatar, 100x100"},
+    "avatar_md": {"type": "string", "label": "Avatar, 300x300"}
+  },
+  "access": {
+    "fetch":  [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "create": [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "update": [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}],
+    "upsert": [{"role": "user", "condition": "user_id = {user_id}"}, {"role": "admin"}]
+  }
+}

@@ -191,7 +191,7 @@ _POSTS_MODEL: Dict[str, Any] = {
     "soft_delete": True,
     "indexes": [{"columns": ["user_id"]}],
     "schema": {
-        "title":   {"type": "string", "required": True},
+        "title":   {"type": "string", "required": True, "searchable": True},
         "content": {"type": "text"},
         "user_id": {"type": "uuid", "required": True},
     },
@@ -203,7 +203,6 @@ _POSTS_MODEL: Dict[str, Any] = {
         "create":  [_OWNER, _ADMIN],
         "update":  [_OWNER, _ADMIN],
         "delete":  [_OWNER, _ADMIN],
-        "destroy": [_ADMIN],
         "restore": [_ADMIN],
     },
 }

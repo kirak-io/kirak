@@ -18,11 +18,11 @@ pip install "kirak"
 
 ### Step 1: Obtain Secret Key
 In the [Flutterwave Dashboard](https://app.flutterwave.com/):
-1. Navigate to **Settings** $\rightarrow$ **API keys**.
+1. Navigate to **Settings** -> **API keys**.
 2. Copy your **Secret key** (`FLWSECK_TEST-...` in test mode, `FLWSECK-...` in live mode).
 
 ### Step 2: Configure Webhook & Secret Hash
-In **Settings** $\rightarrow$ **Webhooks**:
+In **Settings** -> **Webhooks**:
 1. Set the **URL** to: `https://your-domain.com/payments/webhook/flutterwave`.
 2. Enter a **Secret hash** (a long random secret string of your choosing).
 3. **Enable webhook retries** (Flutterwave turns this off by default).

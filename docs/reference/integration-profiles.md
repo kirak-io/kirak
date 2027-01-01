@@ -11,7 +11,7 @@ key you choose (a setting or scope name) and `[]` for each item of a list. Rules
 keys together (for example `revoke` needs `revoke_url`) are in the descriptions;
 `kirak validate` reports a broken profile with the field that is wrong. How to write one
 is in [Building a provider profile](../guides/building-a-provider-profile.md); how the
-module uses it is in [Integrations](../modules/integrations.md#profiles).
+module uses it is in [Integrations](../modules/integrations.md#integration-profiles).
 
 ## Top level
 

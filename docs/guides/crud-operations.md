@@ -128,7 +128,7 @@ Filters are the `where` dict of a facade call (`kirak.fetch("posts", {"status": 
 All REST filters are combined with `AND`. All values are parameterized -- never interpolated into SQL strings.
 
 > [!IMPORTANT]
-> REST requests strictly prohibit `or` and `or_groups` query parameters. Any REST call that attempts to pass an `or` key raises a `400 VALIDATION_ERROR` (`'or' is only available on GraphQL fetch and search`). To query with disjunctive (`OR`) logic, use the [`/graphql`](graphql.md#or) endpoint.
+> REST requests strictly prohibit `or` and `or_groups` query parameters. Any REST call that attempts to pass an `or` key raises a `400 VALIDATION_ERROR` (`'or' is only available on GraphQL fetch and search`). To query with disjunctive (`OR`) logic, use the [`/graphql`](graphql.md#disjunctive-logic-or) endpoint.
 
 Every operation, read or write, rejects a filter key that is not a field of the model (with or without an operator suffix) with `400 VALIDATION_ERROR` (`Unknown filter field(s): ...`), so a typo such as `statuss=open` cannot widen a read or a write. A field named like an option (`limit`, `page`, ...) cannot be filtered in a query string; send the read as `POST` with the filter under `where`. A filter on a field the caller's role cannot read returns `403 PERMISSION_DENIED`.
 
@@ -323,7 +323,7 @@ Update records matching a required filter.
 
 `where` is mandatory. A non-bulk update without `where` returns `400 VALIDATION_ERROR` (`Update operation requires 'where' filters for safety`). Row-level ownership conditions (e.g. `"user_id = {user_id}"`) are automatically appended to the WHERE clause.
 
-Returns `{updated_count, id}`: `id` is the updated row ID when a single record changed, or an array of updated IDs when multiple changed.
+Returns `{updated_count, id}`: `id` is the updated row ID when a single record changed, or an array of updated IDs when multiple changed (empty when none did).
 
 ### Bulk Update
 

@@ -136,6 +136,27 @@ class TestImageSelection:
 
 
 @pytest.mark.usefixtures("as_system")
+class TestDefaultThumbnails:
+    """thumbnails: true makes storage.default_thumbnails, through the params check of a real call."""
+
+    async def test_from_python(self, tmp_path):
+        storage = _two_local(tmp_path, default_thumbnails="sm:10x10,md:20x20")
+        result = await storage.upload_image({"file": _png_bytes(), "filename": "x.png", "path": "images/x.png",
+                                             "thumbnails": True})
+        assert set(result["data"]["thumbnails"]) == {"sm", "md"}
+
+    def test_from_the_upload_route(self, tmp_path):
+        app = FastAPI()
+        app.include_router(get_router(_two_local(tmp_path, default_thumbnails="sm:10x10")), prefix="/storage")
+        with patch("kirak.storage.router.resolve_caller", return_value=SYSTEM_USER), \
+                patch("kirak.storage.router._check_upload_rate_limit", return_value=(None, None)):
+            response = TestClient(app).post("/storage/upload/image", files={"file": ("x.png", _png_bytes(), "image/png")},
+                                            data={"path": "images/x.png", "thumbnails": "true"})
+        assert response.status_code == 200, response.text
+        assert set(response.json()["data"]["thumbnails"]) == {"sm"}
+
+
+@pytest.mark.usefixtures("as_system")
 class TestOtherOperations:
     async def test_delete_only_touches_the_selected_instance(self, tmp_path):
         storage = _two_local(tmp_path)

@@ -22,7 +22,7 @@ In the [Telr Merchant Administration System (MAS)](https://secure.telr.com/):
 2. Under Hosted Payment Page settings, generate an **Authentication Key**.
 
 ### Step 2: Configure Transaction Advice (Webhooks)
-In MAS $\rightarrow$ **Payment Page** (or **Security**) $\rightarrow$ **Transaction Advice**:
+In MAS -> **Payment Page** (or **Security**) -> **Transaction Advice**:
 1. Set the URL to: `https://your-domain.com/payments/webhook/telr`.
 2. Configure a **Secret Key** (used to generate and verify the `tran_check` hash).
 

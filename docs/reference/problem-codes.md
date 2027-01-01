@@ -263,6 +263,7 @@ error.
 | `too_many_mcp_tools` | validate | An MCP server offers more than 30 tools; models pick the wrong one more often -- split it by audience (warning). |
 | `tool_module_not_enabled` | validate, startup | A tool names an operation of a module that kirak.json does not enable. |
 | `tool_not_callable` | validate, startup | The module operation cannot be a tool: it is not called with JSON arguments (webhooks, file uploads, browser redirect flows), or its arguments or result carry a credential (sign-in, passwords, tokens, one-time codes, API keys). |
+| `types_stale` | gen types --check | The generated types file is missing or does not match the project: run `kirak gen types --out FILE`. |
 | `unbound_integration_tool` | validate | An integrations method tool (get, post, put, patch, delete) has no fixed.integration or fixed.path; an unbound call reaches every endpoint of every connected integration. An error in MCP server files; a warning in agent files. |
 | `unknown_mcp_server` | startup | Python tools are registered with @kirak.mcp("<name>").tool on a server no file in mcp/ declares. |
 | `unknown_mcp_toolset` | validate | An agent's toolsets map names a Kirak-own server with no url and no matching mcp/<name>.json file. |

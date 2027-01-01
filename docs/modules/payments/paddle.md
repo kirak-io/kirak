@@ -22,11 +22,11 @@ pip install "kirak"
 
 ### Step 1: Obtain API Key
 In the [Paddle Dashboard](https://vendors.paddle.com/) (Sandbox or Live):
-1. Navigate to **Developer Tools** $\rightarrow$ **Authentication**.
+1. Navigate to **Developer Tools** -> **Authentication**.
 2. Generate an **API key**.
 
 ### Step 2: Configure Checkout Domain
-In Paddle $\rightarrow$ **Checkout** $\rightarrow$ **Checkout settings**:
+In Paddle -> **Checkout** -> **Checkout settings**:
 1. Set the **Default payment link** to an approved page on your site that includes `Paddle.js`.
 2. When Kirak initiates a checkout, it returns your approved URL appended with `?_ptxn=<transaction_id>`.
 
@@ -62,7 +62,7 @@ KIRAK_PAYMENT_PADDLE_WEBHOOK_SECRET=...   # Obtained in Step 3
 
 ## 3. Configuring Webhooks
 
-In the Paddle Dashboard $\rightarrow$ **Developer Tools** $\rightarrow$ **Notifications** $\rightarrow$ **New destination**:
+In the Paddle Dashboard -> **Developer Tools** -> **Notifications** -> **New destination**:
 1. **URL:** `https://your-domain.com/payments/webhook/paddle`
 2. **Subscribe to Events:**
    - **Transactions:** `transaction.completed`, `transaction.canceled`, `transaction.payment_failed`

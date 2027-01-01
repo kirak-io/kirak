@@ -11,6 +11,7 @@ Use an RLS condition to automatically scope queries and operations to the authen
 ```json
 {
   "table": "posts",
+  "indexes": [{ "columns": ["user_id"] }],
   "schema": {
     "user_id": { "type": "uuid" },
     "title":   { "type": "string" },
@@ -36,6 +37,7 @@ Provide multiple role rules per operation. In `models/orders.json`:
 ```json
 {
   "table": "orders",
+  "indexes": [{ "columns": ["user_id"] }],
   "schema": {
     "user_id": { "type": "uuid" },
     "total":   { "type": "decimal" },
@@ -250,6 +252,7 @@ Allow public anonymous access to read endpoints while requiring authentication f
 ```json
 {
   "table": "articles",
+  "indexes": [{ "columns": ["created_at"] }],
   "schema": {
     "title":   { "type": "string" },
     "content": { "type": "text" }

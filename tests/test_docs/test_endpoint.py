@@ -45,7 +45,8 @@ def client(tmp_path, monkeypatch):
         return test_client
 
     yield build
-    for test_client, patcher in clients:
+    # Newest first: each patch puts back what it replaced, which may be an earlier stub
+    for test_client, patcher in reversed(clients):
         try:
             test_client.__exit__(None, None, None)
         except Exception:
@@ -158,6 +159,50 @@ class TestDocsEndpoint:
         c = client({"docs": {"public": False}})
         assert c.get("/docs").status_code == 401
         assert c.get("/openapi.json").status_code == 200
+
+
+class TestTypes:
+    def test_the_same_types_as_kirak_gen_types(self, client, tmp_path):
+        from typer.testing import CliRunner
+
+        from kirak.cli.app import full_app
+
+        def custom(app):
+            @app.get("/hidden", include_in_schema=False)
+            async def hidden():
+                return {}
+
+            @app.api_route("/files/{name:path}", methods=["PUT", "DELETE"])
+            async def files(name: str):
+                return {}
+
+        response = client(custom=custom).get("/types.ts")
+        assert response.status_code == 200 and response.headers["content-type"].startswith("text/plain")
+        (tmp_path / "main.py").write_text(
+            "from kirak import create_kirak_app\napp = create_kirak_app()\n"
+            '@app.get("/hello")\nasync def hello(): ...\n'
+            '@app.api_route("/files/{name:path}", methods=["PUT", "DELETE"])\nasync def files(name: str): ...\n',
+            encoding="utf-8")
+        written = CliRunner().invoke(full_app(), ["gen", "types", "--dir", str(tmp_path)])
+        assert written.exit_code == 0, written.output
+        assert response.text == written.stdout
+        assert "hello" in response.text and "hidden" not in response.text
+
+    def test_register_and_etag(self, client):
+        c = client()
+        first, second = c.get("/types.ts"), c.get("/types.ts", params={"register": "false"})
+        assert 'declare module "kirak"' in first.text and 'declare module "kirak"' not in second.text
+        assert c.get("/types.ts", headers={"If-None-Match": first.headers["etag"]}).status_code == 304
+
+    def test_follows_the_openapi_settings(self, client):
+        assert client({"openapi": {"enabled": False}}).get("/types.ts").status_code == 404
+        response = client({"openapi": {"public": False}}).get("/types.ts")
+        assert response.status_code == 401 and "KirakSchema" not in response.text
+
+    def test_is_not_described_as_a_route_of_the_app(self, client):
+        c = client()
+        assert "/types.ts" not in c.get("/openapi.json").json()["paths"]
+        assert "/types.ts" not in c.get("/docs").text
 
 
 class TestRoot:

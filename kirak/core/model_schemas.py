@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Sizmic Limited. All rights reserved.
 """
 JSON Schemas of a model, from its models.json entry: its fields, its records, and the
-params of each CRUD operation on it.
+params and the answer of each CRUD operation on it.
 
 One source for every description of a model: openapi.json (kirak/docs/openapi.py), the
 /docs surface (kirak/docs/surface.py) and the tools that run CRUD operations for AI agents
@@ -171,7 +171,9 @@ def model_fields(config: Dict[str, Any]) -> List[FieldInfo]:
 
 def field_schema(field: FieldInfo) -> Dict[str, Any]:
     schema = dict(FIELD_TYPES.get(field.type, {"type": "string"}))
-    if field.enum:
+    if field.enum and field.type == "multiselect":  # the enum lists the items, not whole lists
+        schema["items"] = {**schema["items"], "enum": list(field.enum)}
+    elif field.enum:
         schema["enum"] = list(field.enum)
     if field.max_length:
         schema["maxLength"] = field.max_length
@@ -291,4 +293,60 @@ def operation_input_schema(fields: List[FieldInfo], operation: str) -> Dict[str,
                        ["where"])
     if operation in ("delete", "destroy"):
         return _object({"where": where}, ["where"])
+    raise ValueError(f"Unknown CRUD operation '{operation}'")
+
+
+# ---------------------------------------------------------------------------
+# Operation results: the `data` of each CRUD operation's answer
+# ---------------------------------------------------------------------------
+
+def _result(properties: Dict[str, Any], optional: Tuple[str, ...] = (), description: str = "") -> Dict[str, Any]:
+    schema: Dict[str, Any] = {"type": "object", "required": [n for n in properties if n not in optional],
+                              "properties": properties}
+    if description:
+        schema["description"] = description
+    return schema
+
+
+def _bulk_result(counted: str, ids: str, id_schema: Dict[str, Any]) -> Dict[str, Any]:
+    failed = _result({"record": {"type": "object"}, "error": {"type": "string"}})
+    return _result({
+        counted: {"type": "integer"},
+        ids: {"type": "array", "items": id_schema},
+        "failed_count": {"type": "integer"},
+        "failed_records": {"type": "array", "items": failed},
+        "total_attempted": {"type": "integer"},
+    }, description="When data is a list.")
+
+
+def operation_result_schema(fields: List[FieldInfo], operation: str, record: Dict[str, Any]) -> Dict[str, Any]:
+    """JSON Schema of the `data` a CRUD operation answers with, as kirak/core/operations/* builds it.
+    record is the schema of one record, or a $ref to it."""
+    count = {"type": "integer"}
+    id_field = next(f for f in fields if f.name == "id")
+    id_schema = {k: v for k, v in field_schema(id_field).items() if k != "readOnly"}
+    if operation in ("fetch", "search"):
+        return {"type": "array", "items": record}
+    if operation == "count":
+        return {"anyOf": [
+            _result({"count": count}),
+            {"type": "object", "additionalProperties": count,
+             "description": "With group_by: how many records have each value of the field, at most 1000 values."},
+        ]}
+    if operation == "exists":
+        return _result({"exists": {"type": "boolean"}})
+    if operation == "create":
+        return {"anyOf": [_result({"id": id_schema}), _bulk_result("inserted_count", "inserted_ids", id_schema)]}
+    if operation == "update":
+        changed = {"anyOf": [id_schema, {"type": "array", "items": id_schema}],
+                   "description": "The id of the updated record; a list unless exactly one changed."}
+        return {"anyOf": [_result({"updated_count": count, "id": changed}),
+                          _bulk_result("updated_count", "updated_ids", id_schema)]}
+    if operation == "upsert":
+        return _result({"id": id_schema})
+    if operation in ("delete", "destroy"):
+        attempted = {"type": "integer", "description": "Only when id__in is the only filter: how many ids it had."}
+        return _result({"deleted_count": count, "total_attempted": attempted}, optional=("total_attempted",))
+    if operation == "restore":
+        return _result({"restored_count": count})
     raise ValueError(f"Unknown CRUD operation '{operation}'")

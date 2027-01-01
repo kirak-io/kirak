@@ -168,7 +168,7 @@ def integration_profiles_page() -> str:
         "keys together (for example `revoke` needs `revoke_url`) are in the descriptions;",
         "`kirak validate` reports a broken profile with the field that is wrong. How to write one",
         "is in [Building a provider profile](../guides/building-a-provider-profile.md); how the",
-        "module uses it is in [Integrations](../modules/integrations.md#profiles).",
+        "module uses it is in [Integrations](../modules/integrations.md#integration-profiles).",
     ]
     header = ["| Key | Type | Required | Description |", "|---|---|---|---|"]
     sections = {key: _schema_rows(node, key, key in needed, definitions) for key, node in schema["properties"].items()}

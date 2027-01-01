@@ -116,9 +116,18 @@ class TestScaffold:
             rules = {rule["role"]: rule.get("condition") for rule in access[operation]}
             assert rules["user"] == owner, operation
             assert "admin" in rules and rules["admin"] is None, operation
-        for operation in ("destroy", "restore", "upsert"):
+        for operation in ("restore", "upsert"):
             assert [rule["role"] for rule in access.get(operation, [{"role": "admin"}])] == ["admin"], operation
         assert not any(rule["role"] in ("guest", "*") for rules in access.values() for rule in rules)
+
+    def test_sample_model_allows_no_destroy(self, scaffolded):
+        """A soft-delete model refuses destroy to everyone but system, so a rule would mislead."""
+        model = _json(scaffolded / "models" / "posts.json")
+        assert model["soft_delete"] is True and "destroy" not in model["access"]
+
+    def test_sample_model_can_be_searched(self, scaffolded):
+        model = _json(scaffolded / "models" / "posts.json")
+        assert model["schema"]["title"]["searchable"] is True
 
     def test_sample_model_has_index_on_user_id(self, scaffolded):
         model = _json(scaffolded / "models" / "posts.json")

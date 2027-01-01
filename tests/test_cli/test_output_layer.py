@@ -236,6 +236,43 @@ def test_echo_problems_masks_and_lays_out_like_run(capsys):
     assert err.splitlines() == ["error  could not connect with ***", "       not ***", "       Code: command_failed"]
 
 
+BLOCKED = "DLL load failed while importing rpds: An Application Control policy has blocked this file."
+
+
+def _problem_of(exc: Exception) -> dict:
+    def compute():
+        raise exc
+
+    text, code = output.json_envelope("validate models", compute, Redactor)
+    assert code == output.EXIT_PROBLEMS
+    return json.loads(text)["problems"][0]
+
+
+def test_a_package_windows_blocked_names_the_earlier_release_to_install(monkeypatch):
+    monkeypatch.setattr("importlib.metadata.packages_distributions", lambda: {"rpds": ["rpds-py", "rpds-py"]})
+    monkeypatch.setattr("importlib.metadata.version", {"rpds-py": "2026.12.2"}.__getitem__)
+    problem = _problem_of(ImportError(BLOCKED, name="rpds.rpds"))
+    assert problem["code"] == "command_failed" and BLOCKED in problem["message"]
+    assert "Windows" in problem["hint"] and "rpds-py 2026.12.2" in problem["hint"]
+    assert problem["next"] == 'pip install "rpds-py<2026.12.2"'
+
+
+def test_a_blocked_file_of_an_unknown_package_still_gets_the_hint(monkeypatch):
+    monkeypatch.setattr("importlib.metadata.packages_distributions", dict)
+    problem = _problem_of(ImportError(BLOCKED, name="_native"))
+    assert "_native" in problem["hint"] and "next" not in problem
+
+
+@pytest.mark.parametrize("exc", [
+    ImportError("DLL load failed while importing rpds: The specified module could not be found.", name="rpds"),
+    ImportError("MySQL support requires asyncmy, which was blocked by Windows Application Control"),
+    ValueError("Application Control"),
+])
+def test_any_other_failure_gets_no_blocked_package_hint(exc):
+    problem = _problem_of(exc)
+    assert "hint" not in problem and "next" not in problem
+
+
 def test_a_command_can_render_its_own_problems_in_text(capsys):
     problems = [warning("w", f"leaks {SECRET}", "kirak.json")]
     with pytest.raises(typer.Exit):

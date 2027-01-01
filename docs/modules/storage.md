@@ -68,7 +68,7 @@ flowchart TD
 ## The Path vs. URL Architectural Contract
 
 > [!IMPORTANT]
-> **Golden Rule for Private Storage:** Always persist the canonical `path` in your database (`users.avatar_path`), **never the temporary presigned `url`**.
+> **Golden Rule for Private Storage:** Always persist the canonical `path` in your database, in a model of your own (e.g. `profiles.avatar_path`; the built-in `users` model takes no extra fields), **never the temporary presigned `url`**.
 >
 > On private storage instances (the default), `url` is a time-limited signed link that expires after `signed_url_ttl` (default 3600 seconds). Saving an ephemeral signed URL into your database results in dead links once the signature expires. Persist the `path` and `provider`, then call `get_url` on read to mint fresh access URLs.
 
@@ -86,12 +86,12 @@ sequenceDiagram
     API->>S3: Upload binary & thumbnails
     S3-->>API: 200 OK
     API-->>Client: Return envelope {path: "42/avatars/photo.jpg", provider: "main"}
-    Client->>API: PATCH /users/me {avatar_path: "42/avatars/photo.jpg"}
-    API->>DB: UPDATE users SET avatar_path = '42/avatars/photo.jpg'
+    Client->>API: PUT /profiles/upsert {where: {user_id: 42}, data: {avatar_path: "42/avatars/photo.jpg"}}
+    API->>DB: Insert or update the profiles row of user 42
 
     Note over Client,S3: 2. Retrieval Phase (Read Path)
-    Client->>API: GET /users/me
-    API->>DB: SELECT avatar_path FROM users WHERE id = 42
+    Client->>API: GET /my-avatar (your own route)
+    API->>DB: SELECT avatar_path FROM profiles WHERE user_id = 42
     DB-->>API: "42/avatars/photo.jpg"
     API->>API: kirak.storage.get_url({path: "42/avatars/photo.jpg", expires: 3600})
     API-->>Client: Return fresh signed URL (valid for 1 hour)

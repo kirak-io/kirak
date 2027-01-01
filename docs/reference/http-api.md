@@ -13,7 +13,7 @@ A deployed Kirak application runs as a single FastAPI service:
 | **CRUD + GraphQL** | `/` (e.g. `/posts/fetch`, `/graphql`) | `routes.crud_prefix` (e.g. `/api/v1` -> `/api/v1/posts/fetch`) |
 | **Auth** | `/auth/*` | `routes.auth_prefix` (e.g. `/api/auth` -> `/api/auth/login`) |
 | **Storage** | `/storage/*` | Mounted at storage module slug (active when `storage` is enabled) |
-| **Other Modules & Admin** | See [Section 10](#10-other-routes) | `routes.module_prefixes` per module |
+| **Other Modules & Admin** | See [Section 8](#8-other-system-endpoints) | `routes.module_prefixes` per module |
 
 * **Payloads:** All request and response bodies are JSON (`Content-Type: application/json`), **except** storage file uploads, which use `multipart/form-data`.
 * **Path Norms:** No trailing slashes on any route.
@@ -222,7 +222,7 @@ Mounted per model under `/{model}/*` (where `{model}` is the model's `slug` or n
 
 ### 4.1 Filter Operators
 
-REST filter parameters use the `field__operator` convention. In a query string every key that is not one of the operation's options is a filter; in a JSON body filters go under `where`, and any other key the operation does not take is refused (`400 VALIDATION_ERROR`). All filters are combined with `AND`. REST strictly prohibits `or` and `or_groups` query parameters (`400 VALIDATION_ERROR`). OR is available on GraphQL reads only: see [GraphQL: OR](../guides/graphql.md#or).
+REST filter parameters use the `field__operator` convention. In a query string every key that is not one of the operation's options is a filter; in a JSON body filters go under `where`, and any other key the operation does not take is refused (`400 VALIDATION_ERROR`). All filters are combined with `AND`. REST strictly prohibits `or` and `or_groups` query parameters (`400 VALIDATION_ERROR`). OR is available on GraphQL reads only: see [GraphQL: OR](../guides/graphql.md#disjunctive-logic-or).
 
 | Suffix | SQL Operator | Description |
 |---|---|---|
@@ -271,6 +271,7 @@ Mounted under `/auth/*`:
 | `/auth/refresh-token` | POST | `{ refreshToken }` | Rotates refresh token; returns new token pair |
 | `/auth/logout` | POST | `{ token, logout_type? }` | Revokes sessions (`single`, `all`, `others`) |
 | `/auth/me` | GET | *(Bearer)* | Returns current authenticated user record |
+| `/auth/get-current-user` | POST | *(Bearer)* | Same as `GET /auth/me` |
 | `/auth/close-account` | POST | `{ password?, reason?, user_id? }` *(Bearer)* | Requests account closure with grace period retention. Clears auth cookie. |
 | `/auth/keys/rotate` | POST | `{ old_key?, new_key? }` *(Bearer admin/system)* | Re-encrypts user data with new encryption key (returns `202 Accepted`). |
 
@@ -339,6 +340,7 @@ Non-admin callers are confined to paths under their `{user_id}/` folder.
 | `GET /admin/models`, `POST /admin/graphql` | Admin API key with an `admin:models` scope | Read internal models: [Admin Data Routes](../authentication/core-auth.md#admin-data-routes) |
 | `GET /` | Public | The API is up, and the paths of its documents: [API Root](../guides/api-docs-endpoint.md#api-root) |
 | `GET /docs`, `GET /openapi.json` | Public / Configured | Machine & human readable API documentation |
+| `GET /types.ts` | Public / Configured | TypeScript types of the API: [TypeScript Types](../guides/api-docs-endpoint.md#typescript-types-typests) |
 | `GET /media/{instance}/{path}` | Public / Signed | Static file serving for local storage instances |
 | `/ai/*` | Configured | Prompts, agent sessions, and approvals |
 | `/scheduler/*` | Configured | Job status, queue status, and manual task triggers |

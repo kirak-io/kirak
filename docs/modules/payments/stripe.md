@@ -15,7 +15,7 @@ No extra install: the provider calls Stripe's REST API over Kirak's own async HT
 
 ### Step 1: Obtain API Keys
 In the [Stripe Dashboard](https://dashboard.stripe.com/):
-1. Navigate to **Developers** $\rightarrow$ **API keys**.
+1. Navigate to **Developers** -> **API keys**.
 2. Copy your **Secret key** (`sk_test_...` in test mode, `sk_live_...` in production).
 
 ### Step 2: Configure `kirak.json`
@@ -64,7 +64,7 @@ KIRAK_PAYMENT_STRIPE_WEBHOOK_SECRET=whsec_...   # Obtained in Step 4
 
 ## 3. Configuring Webhooks
 
-In the Stripe Dashboard, navigate to **Developers** $\rightarrow$ **Webhooks** $\rightarrow$ **Add endpoint**:
+In the Stripe Dashboard, navigate to **Developers** -> **Webhooks** -> **Add endpoint**:
 1. **Endpoint URL:** `https://your-domain.com/payments/webhook/stripe`
 2. **Listen to:** Events on your account.
 3. **Select at minimum the following events:**

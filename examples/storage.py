@@ -64,9 +64,13 @@ Visibility (public vs private):
 """
 
 from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
 from fastapi import BackgroundTasks, Depends, File, Form, Request, UploadFile, HTTPException
 from kirak import create_kirak_app
-from kirak.core.context import reset_user_context, set_user_context
+from kirak.auth.caller import requires
+from kirak.core.context import as_system, get_user_context, reset_user_context, set_user_context
 from kirak.core.exceptions import KirakException
 
 app = create_kirak_app(
@@ -91,18 +95,23 @@ async def as_caller(request: Request):
         reset_user_context(token)
 
 
+# Checked before the upload, so a refused caller leaves no file behind
+admin_only = Depends(requires("Admin"))
+
+
 # ==============================================================================
 # IMAGE UPLOADS
 # ==============================================================================
 
-@app.post("/api/users/{user_id}/avatar", dependencies=[Depends(as_caller)])
-async def upload_avatar(user_id: str, file: UploadFile = File(...)):
+@app.post("/api/me/avatar")
+async def upload_avatar(file: UploadFile = File(...), caller: dict = Depends(as_caller)):
     """
-    Upload a user avatar with auto-generated thumbnails.
+    Upload the caller's avatar with auto-generated thumbnails.
 
-    - Compresses and caps the original at 2000x2000 (env defaults)
+    - Compresses and caps the original at 2000x2000 (kirak.json defaults)
     - Generates sm (100x100) and md (300x300) variants
-    - Saves all URLs to the users table
+    - Saves all URLs to the caller's profile (models/profiles.json): Kirak's own users
+      model takes no extra fields, so an app keeps them in a model of its own
     """
     kirak = app.get_kirak()
 
@@ -112,7 +121,9 @@ async def upload_avatar(user_id: str, file: UploadFile = File(...)):
         result = await kirak.storage.upload_image({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"images/avatars/user_{user_id}.jpg",
+            # Storage adds the "{user_id}/" folder for a user, but takes an admin's path as given.
+            # No extension: the stored path takes the uploaded file's own.
+            "path": f"{caller['user_id']}/images/avatar",
             "provider": "public",  # avatars are public web assets -> permanent URLs
             "thumbnails": [
                 {"name": "sm", "width": 100, "height": 100},
@@ -123,19 +134,20 @@ async def upload_avatar(user_id: str, file: UploadFile = File(...)):
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
     # A public instance returns permanent URLs, so storing them is fine.
-    await kirak.update("users", {
-        "where": {"id": user_id},
-        "data": {
+    await kirak.upsert("profiles",
+        where={"user_id": caller["user_id"]},
+        data={
+            "avatar_path":   result["data"]["path"],
             "avatar_url":    result["data"]["original"],
             "avatar_sm":     result["data"]["thumbnails"]["sm"],
             "avatar_md":     result["data"]["thumbnails"]["md"],
-        }
-    })
+        },
+    )
 
     return result
 
 
-@app.post("/api/articles/{article_id}/cover", dependencies=[Depends(as_caller)])
+@app.post("/api/articles/{article_id}/cover", dependencies=[admin_only])
 async def upload_article_cover(
     article_id: str,
     background_tasks: BackgroundTasks,
@@ -147,8 +159,8 @@ async def upload_article_cover(
     The original is uploaded and the URL returned immediately.
     Thumbnails are generated and uploaded in the background.
 
-    Requires: thumbnail_mode=background (kirak.json)
-              default_thumbnails=sm:400x300,lg:1200x800 (kirak.json)
+    Requires "thumbnail_mode": "background" in kirak.json; with "sync" the thumbnails are
+    ready when the route answers.
     """
     kirak = app.get_kirak()
 
@@ -158,30 +170,24 @@ async def upload_article_cover(
         result = await kirak.storage.upload_image({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"images/articles/{article_id}_cover.jpg",
+            "path": f"images/articles/{article_id}_cover",
             "provider": "public",                # covers are shown on the public site
-            "thumbnails": True,                  # use default_thumbnails from kirak.json
+            "thumbnails": [
+                {"name": "sm", "width": 400,  "height": 300},
+                {"name": "lg", "width": 1200, "height": 800},
+            ],
             "background_tasks": background_tasks # required for background mode
         })
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
     # result["data"]["processing"] == True means thumbnails are still being generated
-    # The thumbnail URLs are still returned (predicted, deterministic naming)
-    await kirak.update("articles", {
-        "where": {"id": article_id},
-        "data": {
-            "cover_url":        result["data"]["original"],
-            "cover_sm":         result["data"]["thumbnails"].get("sm"),
-            "cover_lg":         result["data"]["thumbnails"].get("lg"),
-            "cover_processing": result["data"].get("processing", False),
-        }
-    })
-
+    # The thumbnail URLs are still returned (predicted, deterministic naming), so an app with
+    # an articles model can save them now, as upload_product_image does below.
     return result
 
 
-@app.post("/api/products/{product_id}/images", dependencies=[Depends(as_caller)])
+@app.post("/api/products/{product_id}/images", dependencies=[admin_only])
 async def upload_product_image(
     product_id: str,
     file: UploadFile = File(...),
@@ -199,7 +205,7 @@ async def upload_product_image(
         result = await kirak.storage.upload_image({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"images/products/{product_id}/image_{slot}.jpg",
+            "path": f"images/products/{product_id}/image_{slot}",
             "provider": "public",   # product images are public web assets -> permanent URLs
             "thumbnails": [
                 {"name": "thumb",  "width": 80,   "height": 80},   # cart/grid
@@ -210,17 +216,16 @@ async def upload_product_image(
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-    # Save to product_images table
-    await kirak.create("product_images", {
-        "data": {
-            "product_id":  product_id,
-            "slot":        slot,
+    # One row per slot (models/product_images.json): a new upload replaces the old one
+    await kirak.upsert("product_images",
+        where={"product_id": product_id, "slot": slot},
+        data={
             "url":         result["data"]["original"],
             "url_thumb":   result["data"]["thumbnails"]["thumb"],
             "url_medium":  result["data"]["thumbnails"]["medium"],
             "url_large":   result["data"]["thumbnails"]["large"],
-        }
-    })
+        },
+    )
 
     return result
 
@@ -253,6 +258,23 @@ async def upload_banner(file: UploadFile = File(...)):
 # FILE (DOCUMENT) UPLOADS
 # ==============================================================================
 
+async def save_document(upload: dict, doc_type: str, status: str = "stored"):
+    """Record an uploaded private file in the documents model, for the caller."""
+    kirak = app.get_kirak()
+
+    # The fields a user may not write (models/documents.json) are set as system, so nobody
+    # can point a row at a file they did not upload, or approve their own document.
+    user_id = get_user_context()["user_id"]
+    with as_system():
+        return await kirak.create("documents", {
+            "user_id":      user_id,
+            "doc_type":     doc_type,
+            "filename":     upload["data"]["filename"],
+            "storage_path": upload["data"]["path"],  # not the signed URL, which expires
+            "status":       status,
+        })
+
+
 @app.post("/api/documents/upload", dependencies=[Depends(as_caller)])
 async def upload_document(file: UploadFile = File(...)):
     """
@@ -260,6 +282,7 @@ async def upload_document(file: UploadFile = File(...)):
 
     Validates extension against file_allowed_types (kirak.json)
     and size against file_max_size (kirak.json).
+    Answers with the id of the documents row, which the download and delete routes take.
     """
     kirak = app.get_kirak()
 
@@ -270,16 +293,16 @@ async def upload_document(file: UploadFile = File(...)):
         result = await kirak.storage.upload_file({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"files/documents/{safe_name}",
+            "path": f"files/documents/{uuid4().hex}_{safe_name}",  # two uploads may share a name
         })
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-    # result["data"]: {"url": "...", "filename": "...", "size": 204800, "mime_type": "..."}
-    return result
+    # result["data"]: {"url": "...", "path": "...", "filename": "...", "size": 204800, "mime_type": "..."}
+    return await save_document(result, "document")
 
 
-@app.post("/api/orders/{order_id}/invoice", dependencies=[Depends(as_caller)])
+@app.post("/api/orders/{order_id}/invoice", dependencies=[admin_only])
 async def upload_invoice(order_id: str, file: UploadFile = File(...)):
     """
     Upload an invoice PDF and attach it to an order.
@@ -293,28 +316,27 @@ async def upload_invoice(order_id: str, file: UploadFile = File(...)):
         result = await kirak.storage.upload_file({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"files/invoices/order_{order_id}_{file.filename}",
+            "path": f"files/invoices/order_{order_id}_{Path(file.filename).name}",
         })
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
     # Persist the path, not the signed URL (which expires). Serve it later with get_url.
-    await kirak.update("orders", {
-        "where": {"id": order_id},
-        "data": {"invoice_path": result["data"]["path"]}
-    })
+    await kirak.update("orders",
+        where={"id": order_id},
+        data={"invoice_path": result["data"]["path"]},
+    )
 
     return result
 
 
-@app.post("/api/users/{user_id}/kyc", dependencies=[Depends(as_caller)])
+@app.post("/api/me/kyc", dependencies=[Depends(as_caller)])
 async def upload_kyc_document(
-    user_id: str,
-    doc_type: str,   # passport, license, id_card
+    doc_type: Literal["passport", "license", "id_card"],
     file: UploadFile = File(...),
 ):
     """
-    Upload a KYC verification document for a user.
+    Upload a KYC verification document for the caller.
     """
     kirak = app.get_kirak()
 
@@ -324,48 +346,43 @@ async def upload_kyc_document(
         result = await kirak.storage.upload_file({
             "file": file_bytes,
             "filename": file.filename,
-            "path": f"files/kyc/user_{user_id}/{doc_type}_{file.filename}",
+            "path": f"files/kyc/{doc_type}_{uuid4().hex}_{Path(file.filename).name}",
         })
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-    # KYC documents are private: store the path (not the signed URL) and sign on demand.
-    await kirak.update("users", {
-        "where": {"id": user_id},
-        "data": {
-            f"kyc_{doc_type}_path":   result["data"]["path"],
-            f"kyc_{doc_type}_status": "pending_review",
-        }
-    })
-
-    return result
+    return await save_document(result, doc_type, status="pending_review")
 
 
 # ==============================================================================
 # DELETE FILES
 # ==============================================================================
 
-@app.delete("/api/users/{user_id}/avatar", dependencies=[Depends(as_caller)])
-async def delete_avatar(user_id: str):
+@app.delete("/api/me/avatar")
+async def delete_avatar(caller: dict = Depends(as_caller)):
     """
-    Delete a user's avatar and all its thumbnail variants.
+    Delete the caller's avatar and all its thumbnail variants.
     """
     kirak = app.get_kirak()
 
+    profile = await kirak.fetch("profiles", {"user_id": caller["user_id"]})
+    if not profile["data"] or not profile["data"][0]["avatar_path"]:
+        raise HTTPException(status_code=404, detail="No avatar to delete")
+
     try:
         result = await kirak.storage.delete({
-            "path": f"images/avatars/user_{user_id}.jpg",
+            "path": profile["data"][0]["avatar_path"],
             "provider": "public",     # same instance the avatar was uploaded to
             "with_thumbnails": True,  # also deletes every thumbnail of the image
         })
     except KirakException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-    # Clear URLs from database
-    await kirak.update("users", {
-        "where": {"id": user_id},
-        "data": {"avatar_url": None, "avatar_sm": None, "avatar_md": None}
-    })
+    # Clear the path and URLs from the database
+    await kirak.update("profiles",
+        where={"user_id": caller["user_id"]},
+        data={"avatar_path": None, "avatar_url": None, "avatar_sm": None, "avatar_md": None},
+    )
 
     return result
 
@@ -459,19 +476,15 @@ async def list_files(prefix: str = ""):
     return result
 
 
-@app.get("/api/products/{product_id}/images", dependencies=[Depends(as_caller)])
+@app.get("/api/products/{product_id}/images")
 async def list_product_images(product_id: str):
     """
     List all uploaded images for a product.
+
+    Read from the model, not from storage: storage.list shows a user only their own files.
     """
     kirak = app.get_kirak()
-
-    result = await kirak.storage.list({"prefix": f"images/products/{product_id}/"})
-
-    return {
-        "product_id": product_id,
-        "images": result["data"]["files"]
-    }
+    return await kirak.fetch("product_images", {"product_id": product_id}, order_by="slot")
 
 
 # ==============================================================================

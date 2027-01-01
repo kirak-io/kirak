@@ -4,7 +4,7 @@ The `kirak` command-line interface provides tools for project scaffolding, fact 
 
 ```bash
 kirak --help
-kirak --version    # prints e.g. "kirak 1.1.1"
+kirak --version    # prints e.g. "kirak 1.1.2"
 ```
 
 ---
@@ -15,7 +15,7 @@ Every `kirak` command supports a `--json` flag designed specifically for automat
 
 ```json
 {
-  "kirak_version": "1.1.1",
+  "kirak_version": "1.1.2",
   "command": "validate",
   "ok": true,
   "data": {
@@ -68,7 +68,7 @@ Each stream is coloured only when it is a terminal: `kirak info > info.txt` writ
 
 ### Help
 
-`kirak --help` starts with the installed version and groups the commands in panels: **Start** (`new`, `run`, `info`, `validate`), **Database** (`db`), **Deploy** (`login`, `deploy`, `logs`, `instance-type`, `logout`), **Project config** (`env`, `modules`, `providers`, `integrations`, `mcp`, `schema`, `fmt`, `upgrade`) and **Advanced** (`catalog`, `migration-table`, `migration-pending`, `dev`). Each command has a one-line summary there; `kirak COMMAND --help` shows its full help.
+`kirak --help` starts with the installed version and groups the commands in panels: **Start** (`new`, `run`, `info`, `validate`), **Database** (`db`), **Deploy** (`login`, `deploy`, `logs`, `instance-type`, `logout`), **Project config** (`env`, `modules`, `providers`, `integrations`, `mcp`, `schema`, `gen`, `fmt`, `upgrade`) and **Advanced** (`catalog`, `migration-table`, `migration-pending`, `dev`). Each command has a one-line summary there; `kirak COMMAND --help` shows its full help.
 
 ### Update Notice
 
@@ -110,6 +110,7 @@ flowchart TD
     subgraph Verification["3. Static Validation &amp; Schema"]
         DISPATCH --> VALIDATE["kirak validate [--code]"]
         DISPATCH --> SCHEMA["kirak schema"]
+        DISPATCH --> GEN["kirak gen types [--out FILE] [--check]"]
         DISPATCH --> FMT["kirak fmt [--check]"]
         VALIDATE --> PROBLEMS{"Has Problems?"}
         PROBLEMS -->|Errors| EXIT1["Exit Code 1"]
@@ -231,7 +232,7 @@ kirak info --dir ../other-project
 As text it is a key/value block (`none` dimmed on a terminal); warnings with one code print once, with their count:
 
 ```text
-Kirak 1.1.1
+Kirak 1.1.2
 Project:    /home/me/my-api
 Manifest:   kirak.json
 Modules:    payments
@@ -313,8 +314,8 @@ kirak modules payments --json
 kirak providers storage
 
 # Inspect a specific provider's configuration schema
-kirak providers storage aws_s3
-kirak providers storage aws_s3 --json
+kirak providers storage aws
+kirak providers storage aws --json
 ```
 
 The lists are tables; on a terminal the summary column wraps to its width, anywhere else each row stays on one line.
@@ -401,6 +402,86 @@ Writing ends with one `ok` line naming the count and the folder. `--print` write
 
 ---
 
+### `kirak gen types`
+
+Writes TypeScript types for a client of the app's API: each model's records, filters and CRUD operations, the enabled modules' routes and your custom routes, read from the project's files. It connects to no database, runs none of the project's own Python and starts no app.
+
+```bash
+# Write the file (its folder is created when missing)
+kirak gen types --out ../web/src/kirak.gen.d.ts
+
+# In CI: exit 1 when the file no longer matches the project
+kirak gen types --out ../web/src/kirak.gen.d.ts --check
+
+# Print the types
+kirak gen types
+```
+
+| Option | Flag | Description |
+|---|---|---|
+| `--lang` | `-` | Language to write: `ts` (default). |
+| `--out` | `-o` | File to write, relative to the current directory. Default: `sdk.types` in `kirak.json`; with neither, the types go to `stdout`. |
+| `--check` | `-` | Write nothing. Exits `1` with `types_stale` when the file is missing or does not match; line endings do not count. |
+| `--register` / `--no-register` | `-` | Whether the file sets the types of every client of the `kirak` npm package in the app. Default: `sdk.register` in `kirak.json` for its file, else it does. |
+| `--dir` | `-d` | Project directory, or any directory inside it. |
+| `--json` | `-` | The envelope; `data` has `language`, `file`, `up_to_date`, `written` and, when no file is named, `content`. |
+
+**Kept up to date.** Name the file in `kirak.json`, relative to the project folder:
+
+```json
+{
+  "sdk": { "types": "../web/src/kirak.gen.d.ts" }
+}
+```
+
+`kirak gen types` then writes it without `--out`, `--check` compares it, and `kirak run` refreshes it as it starts and whenever a model, `kirak.json`, an agent, an MCP server or a Python file changes. A project that cannot be read leaves the last good file in place, with a warning. A file there that `kirak gen types` did not write is never replaced.
+
+The file holds types only, so it adds nothing to a bundle. Do not edit it: change the project and run the command again. A file that is already right is left untouched, and the same project always gives the same file. It has names, types and `enum` values (a provider parameter lists the instance names in `kirak.json`), never a default, a credential or a secret. It names every model that is not `internal`, with the fields some role can read or write, so treat it as you treat `openapi.json`.
+
+With the [`kirak` npm package](https://www.npmjs.com/package/kirak) (0.5.0 or later), `createClient()` has these types as soon as the file is part of the TypeScript project. An app that calls two backends registers one file, writes the other with `--no-register` and names its schema: `createClient<KirakSchema>(url)`. The file compiles without the package too.
+
+```ts
+import type { KirakModels, KirakOperations } from "./kirak.gen";
+
+type Post = KirakModels["posts"]["Row"];
+type NewPost = KirakModels["posts"]["Insert"];
+type FetchPosts = KirakOperations["posts.fetch"];
+```
+
+- **`KirakModels`:** by model name, `Row` (a record as returned), `Insert`, `Update` and `Filters` (`<field>` and `<field>__<operator>`).
+- **`KirakOperations`:** by the URL path with `.` for `/`, without the CRUD `prefix`: `"posts.fetch"` (a model's slug and the operation), `"auth.login"`. Each has its HTTP `method` and its `calls`; one entry per method, as a union, when a path has several. A call has the `query` string and the JSON `body` you send, each only when the route takes one, and the `data` of the answer. An operation whose answer depends on what you send has two calls: the first one that fits is the right one. The first call of `fetch` and `search` has `select`, that of `count` has `group_by`; the second call of `create` and `update` is the bulk one.
+- **`KirakPathOperations`:** the same for a path with a parameter, such as `"auth.mfa.methods.{method_id}"`, with its `name` as a pattern: `` `auth.mfa.methods.${string}` ``.
+- **`KirakSchema`:** all of these, the `errorCode` values of Kirak and the enabled modules, and `format`, a number that changes when the shape of the file does.
+
+| Field | In the types |
+|---|---|
+| Not `required` | Can be `null` |
+| `access.fields` limits who reads it | Optional in `Row`: other roles' records do not have it |
+| `"read": []` | Not in `Row` or `Filters` |
+| `"write": []`, and the fields Kirak sets (`id`, `created_at`, `updated_at`, `deleted_at`) | Not in `Insert` or `Update` |
+| Has a default, is filled from the caller, or only some roles write it | Optional in `Insert` |
+| `decimal` | `number`, as the API answers it |
+| `timestamp`, `datetime`, `date` | `string` (ISO 8601) |
+| `json` | `unknown` |
+
+A required field that a `before_create` hook sets is still required in `Insert`: hooks are not read.
+
+| Route | In the types |
+|---|---|
+| A module's route | Typed as `openapi.json` describes it |
+| `/integrations/{name}/proxy` | Takes any `query` and `body`: the provider decides |
+| A custom route | Named with its method; `query` and `body` take anything, `data` is `unknown` |
+| File uploads, HTML pages, redirects, webhooks, and the routes of operators (admin, scheduler, monitoring) | Left out |
+| GraphQL and MCP | Left out |
+| A custom route with `include_in_schema=False` on it or on its `APIRouter` | Left out |
+| A path with a `.` in it or a trailing `/` | Left out: the name could not say it |
+
+Custom routes are found by reading the Python files, never by running them, so a route whose path is only known at run time is not there.
+
+A project whose app would not start (an invalid `kirak.json` or model) is a `command_failed` problem naming the cause; the existing file is left as it is.
+
+---
+
 ### `kirak run`
 
 Serves the project with uvicorn, in place of typing the uvicorn command. It finds the project root from the current directory (or `--dir`), runs from there, and needs `uvicorn` installed (`pip install "uvicorn[standard]"`; a project from `kirak new` already depends on it).
@@ -429,6 +510,8 @@ kirak run --no-reload --workers 4
 | `--migrate` | off | Apply the pending migration files first, as `kirak db migrate` does. If one fails, the app is not started (exit 1) |
 
 **Migrations.** Before serving, it warns on `stderr` when a model change has no migration (run `kirak db makemigrations`) and when the database has not applied every file in `migrations/` (run `kirak db migrate`), and then starts anyway. It only reads the database, so starting the app never changes a shared one; a database that cannot be read within 5 seconds is a warning too. `--migrate` applies the files; it never writes a migration.
+
+**Client types.** With `sdk.types` in `kirak.json`, it keeps that file up to date while it serves (see [`kirak gen types`](#kirak-gen-types)). Only with reload on, and only when the file's folder exists. Restart it after adding the key. The running app itself restarts for a Python file only: restart it to serve a changed model.
 
 Before uvicorn starts it prints a dimmed line on `stderr` with the URL and, unless `kirak.json` turns `docs` off, the docs page (`Serving http://127.0.0.1:8000  (docs: http://127.0.0.1:8000/docs)`). It exits with code 2, with an `error` block, outside a project, when the `--app` module file is missing, when `$PORT` is not a number, or when uvicorn is not installed. For production process managers and worker counts, see [Performance](../guides/performance.md).
 
@@ -759,11 +842,11 @@ kirak dev mcp --read-only --features facts,debug
 | Option | Description |
 |---|---|
 | `--features GROUPS` | Comma-separated tool groups to offer. Default: all three. |
-| `--read-only` | Offer only the tools that change nothing: no `kirak_deploy`, `kirak_claim_code`, `kirak_login`, `kirak_logout`, `kirak_env_push` or `kirak_fmt`. |
+| `--read-only` | Offer only the tools that change nothing: no `kirak_deploy`, `kirak_claim_code`, `kirak_login`, `kirak_logout`, `kirak_env_push`, `kirak_fmt` or `kirak_sdk_types`. |
 
 | Group | Tools |
 |---|---|
-| `facts` | `kirak_project_info`, `kirak_catalog`, `kirak_schema`, `kirak_validate`, `kirak_env`, `kirak_migration_status`, `kirak_migration_preview`, `kirak_upgrade_check`, `kirak_fmt` |
+| `facts` | `kirak_project_info`, `kirak_catalog`, `kirak_schema`, `kirak_validate`, `kirak_env`, `kirak_migration_status`, `kirak_migration_preview`, `kirak_upgrade_check`, `kirak_fmt`, `kirak_sdk_types` |
 | `debug` | `kirak_recent_errors`, `kirak_recent_requests`, `kirak_request_trace`, `kirak_recent_agent_runs`, `kirak_api_docs` |
 | `deploy` | `kirak_deploy`, `kirak_deploy_options`, `kirak_claim_code`, `kirak_login`, `kirak_logout`, `kirak_env_push`, `kirak_logs` |
 

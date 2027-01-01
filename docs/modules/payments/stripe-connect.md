@@ -51,7 +51,7 @@ KIRAK_PAYMENT_STRIPE_CONNECT_PLATFORM_WEBHOOK_SECRET=whsec_platform_... # From P
 
 ## 3. Configuring Dual Webhooks
 
-Stripe partitions platform events and connected account events into two separate streams. Configure **two endpoints** in the Stripe Dashboard (**Developers** $\rightarrow$ **Webhooks**), both pointing to `https://your-domain.com/payments/webhook/stripe_connect`:
+Stripe partitions platform events and connected account events into two separate streams. Configure **two endpoints** in the Stripe Dashboard (**Developers** -> **Webhooks**), both pointing to `https://your-domain.com/payments/webhook/stripe_connect`:
 
 ```mermaid
 flowchart TD

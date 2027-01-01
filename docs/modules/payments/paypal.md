@@ -55,7 +55,7 @@ KIRAK_PAYMENT_PAYPAL_WEBHOOK_ID=...   # Obtained in Step 4
 
 ## 3. Configuring Webhooks
 
-In your PayPal REST App settings, scroll to **Webhooks** $\rightarrow$ **Add Webhook**:
+In your PayPal REST App settings, scroll to **Webhooks** -> **Add Webhook**:
 1. **Webhook URL:** `https://your-domain.com/payments/webhook/paypal`
 2. **Select Events:**
    - **One-Time Checkout:** `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.PENDING`

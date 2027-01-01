@@ -37,7 +37,7 @@ _CRUD_INPUT = {
     "count": "query string: filters; `group_by=<field>`",
     "exists": "query string: filters",
     "create": 'body `{"data": {...}}`, or `{"data": [...]}` for a bulk insert',
-    "update": 'body `{"where": {...}, "data": {...}}`',
+    "update": 'body `{"where": {...}, "data": {...}}`, or `{"data": [{"id": ..., ...}]}` for a bulk update',
     "upsert": 'body `{"where": {...}, "data": {...}}`; `where` is the primary key, one unique field or one unique index',
     "delete": "query string: filters (`id__in=1,2,3` runs in chunks); soft delete",
     "destroy": "query string: filters (`id__in=1,2,3` runs in chunks); permanent",
@@ -51,7 +51,8 @@ _CRUD_RETURNS = {
     "count": "`{count}`; with `group_by`, `{<value>: <count>, ...}`",
     "exists": "`{exists}`",
     "create": "`{id}`; bulk: `{inserted_count, inserted_ids, failed_count, failed_records, total_attempted}`",
-    "update": "`{updated_count, id}`",
+    "update": "`{updated_count, id}`, `id` a list unless exactly one record changed; "
+              "bulk: `{updated_count, updated_ids, failed_count, failed_records, total_attempted}`",
     "upsert": "`{id}`",
     "delete": "`{deleted_count}`, plus `total_attempted` with `id__in`",
     "destroy": "`{deleted_count}`, plus `total_attempted` with `id__in`",
@@ -196,7 +197,7 @@ def _body_fields(endpoint: Endpoint, spec: Any, provider_types: Set[str]) -> Lis
             continue
         if param.providers and not provider_types.intersection(param.providers):
             continue
-        note = param.type + (f": {' | '.join(param.enum)}" if param.enum else "")
+        note = param.type + (" or boolean" if param.or_boolean else "") + (f": {' | '.join(param.enum)}" if param.enum else "")
         fields.append(f"`{param.name}`{'*' if param.required else ''} ({note})")
     return [f"  Body: {', '.join(fields)}"] if fields else []
 

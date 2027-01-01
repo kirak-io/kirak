@@ -105,10 +105,10 @@ async def setup_hooks(kirak):
         except KirakException:
             return result
 
-        await kirak.update("reviews", {
-            "where": {"id": review_id},
-            "data": {"summary": summary["data"]["output"]},
-        })
+        await kirak.update("reviews",
+            where={"id": review_id},
+            data={"summary": summary["data"]["output"]},
+        )
 
         return result
 

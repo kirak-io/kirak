@@ -137,10 +137,7 @@ async def get_users_cached():
         return cached_users
 
     # Fetch from database
-    users = await kirak.fetch("users", {
-        "limit": 100,
-        "select": "id,email,first_name,last_name,role"
-    })
+    users = await kirak.fetch("users", limit=100, select="id,email,first_name,last_name,role")
 
     # Cache for 5 minutes
     await redis.set("users:all", users, ex=300)

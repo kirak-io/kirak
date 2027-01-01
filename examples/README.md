@@ -8,8 +8,7 @@ Runnable Python scripts. Each is self-contained and can be run independently.
 
 | File | What it covers |
 |------|---------------|
-| [`quickstart.py`](quickstart.py) | Three-line app |
-| [`basic_setup.py`](basic_setup.py) | Minimal app, all CRUD auto-generated |
+| [`quickstart.py`](quickstart.py) | Minimal app, all CRUD auto-generated |
 | [`with_hooks.py`](with_hooks.py) | Hooks integration |
 | [`production_setup.py`](production_setup.py) | Production middleware, health checks |
 | [`custom_routes.py`](custom_routes.py) | Custom routes that run as their caller, with GraphQL aggregates instead of raw SQL |
@@ -35,8 +34,15 @@ Runnable Python scripts. Each is self-contained and can be run independently.
 
 ```bash
 cp .env.example .env   # fill in database credentials
-python basic_setup.py
+kirak db makemigrations  # writes the first migration into migrations/
+kirak db migrate         # creates the tables
+python quickstart.py
 ```
+
+Except `tenant_scoping/`, the apps share the models in `models/`: `orders`, and `profiles`, `product_images`
+and `documents` for `storage.py`. An example that needs a module
+shows the `kirak.json` settings for it at the top of its file: add them, then run the two `kirak db` commands
+again, because a module can bring tables of its own.
 
 `tenant_scoping/` is a project of its own. Set the auth keys below in `tenant_scoping/.env`, then:
 

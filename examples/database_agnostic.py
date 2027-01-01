@@ -12,18 +12,25 @@ What you'll learn:
 - Placeholder syntax differences (%s vs $1, $2 vs ?1, ?2)
 - Database-specific features and workarounds
 - Writing portable custom SQL queries
+- Guarding raw SQL routes: raw SQL skips access rules, so those routes are for admins only
 
 IMPORTANT: Your application code stays the same - only kirak.json changes!
 """
 
+from decimal import Decimal
+
+from fastapi import Depends, HTTPException, Query
 from kirak import create_kirak_app
-from fastapi import HTTPException
-from typing import Optional
+from kirak.auth.caller import requires
+from typing import Annotated, Optional
 from datetime import datetime, timedelta
 
 app = create_kirak_app(
     models_path="./models/",
 )
+
+# Raw SQL skips the access rules of the models, so every route that uses it checks the caller
+admin_only = Depends(requires("Admin"))
 
 
 # =============================================================================
@@ -39,18 +46,14 @@ async def get_users(limit: int = 10, page: int = 1):
     kirak = app.get_kirak()
 
     # This works exactly the same on MySQL and PostgreSQL
-    return await kirak.fetch("users", {
-        "limit": limit,
-        "page": page,
-        "order_by": "-created_at"  # Latest first
-    })
+    return await kirak.fetch("users", limit=limit, page=page, order_by="-created_at")  # Latest first
 
 
 @app.post("/api/users")
 async def create_user(data: dict):
     """Create user - works on both databases"""
     kirak = app.get_kirak()
-    return await kirak.create("users", {"data": data})
+    return await kirak.create("users", data)
 
 
 # =============================================================================
@@ -74,11 +77,11 @@ async def get_database_info():
     }
 
 
-@app.get("/api/users/search-portable")
+@app.get("/api/users/search-portable", dependencies=[admin_only])
 async def portable_search(
     q: str,
-    min_age: Optional[int] = None,
-    status: Optional[str] = None
+    role: Optional[str] = None,
+    is_active: Optional[bool] = None,
 ):
     """
     Demonstrates portable query building using the dialect system.
@@ -102,14 +105,14 @@ async def portable_search(
     param_index += 3
 
     # Optional filters
-    if min_age:
-        conditions.append(f"age >= {dialect.placeholder(param_index)}")
-        params.append(min_age)
+    if role:
+        conditions.append(f"role = {dialect.placeholder(param_index)}")
+        params.append(role)
         param_index += 1
 
-    if status:
-        conditions.append(f"status = {dialect.placeholder(param_index)}")
-        params.append(status)
+    if is_active is not None:
+        conditions.append(f"is_active = {dialect.placeholder(param_index)}")
+        params.append(is_active)
         param_index += 1
 
     # Soft delete check
@@ -117,7 +120,11 @@ async def portable_search(
 
     # Build final query
     where_clause = " AND ".join(conditions)
-    query = f"SELECT * FROM users WHERE {where_clause} ORDER BY created_at DESC LIMIT 20"
+    # Name the columns: SELECT * would return the password hash
+    query = (
+        "SELECT id, email, first_name, last_name, role, created_at "
+        f"FROM users WHERE {where_clause} ORDER BY created_at DESC LIMIT 20"
+    )
 
     results = await kirak.execute_query(query, tuple(params), fetch="all")
 
@@ -167,7 +174,7 @@ async def demonstrate_placeholders():
 # PORTABLE DATE FUNCTIONS
 # =============================================================================
 
-@app.get("/api/users/recent")
+@app.get("/api/users/recent", dependencies=[admin_only])
 async def get_recent_users(days: int = 7):
     """
     Demonstrates portable date handling.
@@ -202,7 +209,7 @@ async def get_recent_users(days: int = 7):
     }
 
 
-@app.get("/api/analytics/registrations-by-day")
+@app.get("/api/analytics/registrations-by-day", dependencies=[admin_only])
 async def registrations_by_day(days: int = 30):
     """
     Portable analytics query for user registrations.
@@ -252,11 +259,10 @@ async def upsert_user(email: str, data: dict):
     kirak = app.get_kirak()
 
     # Kirak handles the SQL differences automatically
-    result = await kirak.upsert("users", {
-        "data": {**data, "email": email},
-        "conflict_columns": ["email"],  # Unique constraint column
-        "update_columns": list(data.keys())  # Columns to update on conflict
-    })
+    result = await kirak.upsert("users",
+        where={"email": email},  # A unique field: the row to insert or update
+        data=data,
+    )
 
     return result
 
@@ -312,7 +318,7 @@ async def create_user_get_id(data: dict):
     dialect = kirak.dialect
 
     # Standard create - Kirak returns the inserted ID regardless of database
-    result = await kirak.create("users", {"data": data})
+    result = await kirak.create("users", data)
 
     return {
         "database": dialect.name,
@@ -345,12 +351,17 @@ async def check_returning_support():
 # TRANSACTIONS - Same API, Different Drivers
 # =============================================================================
 
-@app.post("/api/transfer")
-async def transfer_funds(from_user_id: str, to_user_id: str, amount: float):
+@app.post("/api/orders/move-amount", dependencies=[admin_only])
+async def move_amount(from_order_id: str, to_order_id: str, amount: Annotated[Decimal, Query(gt=0)]):
     """
-    Demonstrates portable transaction handling.
-    Works identically on MySQL (asyncmy) and PostgreSQL (asyncpg).
+    Demonstrates portable transaction handling: move an amount from one order to another.
+    Works identically on MySQL (asyncmy), PostgreSQL (asyncpg) and SQLite.
+
+    For plain model writes use @kirak.transaction() with kirak.create() and kirak.update().
     """
+    if from_order_id == to_order_id:
+        raise HTTPException(status_code=400, detail="Choose two different orders")
+
     kirak = app.get_kirak()
     dialect = kirak.dialect
 
@@ -359,32 +370,29 @@ async def transfer_funds(from_user_id: str, to_user_id: str, amount: float):
             # All operations in this block are atomic
             # If any fails, everything is rolled back
 
-            # Deduct from sender
-            await conn.execute(
-                f"UPDATE users SET balance = balance - {dialect.placeholder(0)} WHERE id = {dialect.placeholder(1)}",
-                (amount, from_user_id)
+            # Take it only if the order still has that much, checked in the same statement
+            taken = await conn.execute(
+                f"UPDATE orders SET amount = amount - {dialect.placeholder(0)} "
+                f"WHERE id = {dialect.placeholder(1)} AND amount >= {dialect.placeholder(2)} AND deleted_at IS NULL",
+                (amount, from_order_id, amount)
             )
+            if taken.rowcount != 1:
+                raise HTTPException(status_code=409, detail="No such order, or its amount is too small")
 
-            # Add to receiver
-            await conn.execute(
-                f"UPDATE users SET balance = balance + {dialect.placeholder(0)} WHERE id = {dialect.placeholder(1)}",
-                (amount, to_user_id)
+            added = await conn.execute(
+                f"UPDATE orders SET amount = amount + {dialect.placeholder(0)} "
+                f"WHERE id = {dialect.placeholder(1)} AND deleted_at IS NULL",
+                (amount, to_order_id)
             )
-
-            # Log the transaction
-            await conn.execute(
-                f"""
-                INSERT INTO payments_transactions (from_user_id, to_user_id, amount, created_at)
-                VALUES ({dialect.placeholder(0)}, {dialect.placeholder(1)}, {dialect.placeholder(2)}, {dialect.placeholder(3)})
-                """,
-                (from_user_id, to_user_id, amount, datetime.now())
-            )
+            if added.rowcount != 1:
+                # Raising rolls back the first update
+                raise HTTPException(status_code=404, detail="The order to add to does not exist")
 
     return {
         "success": True,
         "database": dialect.name,
-        "from_user_id": from_user_id,
-        "to_user_id": to_user_id,
+        "from_order_id": from_order_id,
+        "to_order_id": to_order_id,
         "amount": amount
     }
 
@@ -393,36 +401,17 @@ async def transfer_funds(from_user_id: str, to_user_id: str, amount: float):
 # BULK OPERATIONS - Portable Implementation
 # =============================================================================
 
-@app.post("/api/users/bulk-insert")
-async def bulk_insert_users(users: list[dict]):
+@app.post("/api/orders/bulk-create")
+async def bulk_create_orders(orders: list[dict]):
     """
-    Demonstrates portable bulk insert using execute_many.
-    Works on both MySQL and PostgreSQL.
+    Demonstrates portable bulk insert: pass a list to kirak.create().
+
+    Kirak writes the multi-row INSERT for the current database, and fills in the ids and
+    timestamps that raw SQL would have to supply. The model's validation, access rules and
+    hooks apply too, so this route needs no check of its own.
     """
     kirak = app.get_kirak()
-    dialect = kirak.dialect
-
-    # Prepare the query with correct placeholders
-    query = f"""
-        INSERT INTO users (email, first_name, last_name, role)
-        VALUES ({dialect.placeholders_str(4)})
-    """
-    # MySQL: INSERT INTO users ... VALUES (%s, %s, %s, %s)
-    # PostgreSQL: INSERT INTO users ... VALUES ($1, $2, $3, $4)
-
-    # Prepare data tuples
-    data = [
-        (u.get("email"), u.get("first_name"), u.get("last_name"), u.get("role", "user"))
-        for u in users
-    ]
-
-    await kirak.execute_many(query, data)
-
-    return {
-        "success": True,
-        "database": dialect.name,
-        "inserted_count": len(users)
-    }
+    return await kirak.create("orders", orders)
 
 
 # =============================================================================
@@ -511,7 +500,7 @@ async def best_practices():
             {
                 "title": "Use kirak.upsert() for insert-or-update",
                 "description": "Kirak handles ON DUPLICATE KEY vs ON CONFLICT",
-                "example": "await kirak.upsert('users', {'data': {...}, 'conflict_columns': ['email']})"
+                "example": "await kirak.upsert('users', where={'email': ...}, data={...})"
             },
             {
                 "title": "Avoid database-specific SQL when possible",

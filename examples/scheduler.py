@@ -47,6 +47,8 @@ Environment variables (add to .env):
 """
 
 import time
+from datetime import datetime, timezone
+
 from kirak import create_kirak_app
 
 
@@ -57,6 +59,9 @@ def register_tasks(kirak):
     Register all background tasks and cron jobs.
     Called by on_kirak_ready BEFORE the worker starts, so all tasks are
     available when the first job is claimed from the queue.
+
+    A task runs as guest by default. Tasks that read or delete protected rows use
+    run_as="system".
     """
 
     # -- Background tasks ------------------------------------------------
@@ -75,16 +80,16 @@ def register_tasks(kirak):
             "text_body": f"Hi {name}, your account is ready. User ID: {user_id}",
         })
 
-    @kirak.scheduler.task("generate_invoice")
+    @kirak.scheduler.task("generate_invoice", run_as="system")
     async def generate_invoice(payload: dict) -> None:
-        """Generates and emails an invoice for a completed transaction."""
-        transaction_id = payload.get("transaction_id")
+        """Generates and emails an invoice for an order."""
+        order_id = payload.get("order_id")
         user_id = payload.get("user_id")
 
-        # Fetch transaction details -- fetch uses flat filter params
-        transactions = await kirak.fetch("transactions", {"id": transaction_id})
-        if not transactions.get("data"):
-            raise ValueError(f"Transaction {transaction_id} not found")
+        # Fetch order details -- fetch uses flat filter params
+        orders = await kirak.fetch("orders", {"id": order_id})
+        if not orders.get("data"):
+            raise ValueError(f"Order {order_id} not found")
 
         # Fetch user
         users = await kirak.fetch("users", {"id": user_id})
@@ -93,15 +98,12 @@ def register_tasks(kirak):
 
         user = users["data"][0]
         # ... generate PDF invoice and email it
-        print(f"Invoice generated for transaction {transaction_id} -> {user['email']}")
+        print(f"Invoice generated for order {order_id} -> {user['email']}")
 
-    @kirak.scheduler.task("cleanup_expired_tokens")
+    @kirak.scheduler.task("cleanup_expired_tokens", run_as="system")
     async def cleanup_expired_tokens(payload: dict) -> None:
         """Hard-deletes expired auth tokens to keep the table lean."""
-        await kirak.execute_query(
-            "DELETE FROM auth_tokens WHERE expires_at < NOW()",
-            fetch=None,
-        )
+        await kirak.destroy("auth_tokens", {"expires_at__lt": datetime.now(timezone.utc)})
         print("Expired auth tokens cleaned up")
 
     @kirak.scheduler.task("sync_analytics")
@@ -114,10 +116,10 @@ def register_tasks(kirak):
 
     # -- Cron jobs (standard 5-field cron syntax) ------------------------
 
-    @kirak.scheduler.cron("0 9 * * 1-5", name="morning_digest")
+    @kirak.scheduler.cron("0 9 * * 1-5", name="morning_digest", run_as="system")
     async def morning_digest(payload: dict) -> None:
         """Sends a daily digest to all active users at 09:00 UTC, Mon-Fri."""
-        users = await kirak.fetch("users", {"is_active": True, "is_verified": True})
+        users = await kirak.fetch("users", {"is_active": True, "is_verified": True}, limit=100)  # one page
         for user in users.get("data", []):
             await kirak.notifications.send_email({
                 "to": user["email"],
@@ -133,7 +135,7 @@ def register_tasks(kirak):
         print("Generating monthly report...")
         # ... aggregate stats, generate report, email to admins
 
-    @kirak.scheduler.cron("*/30 * * * *", name="cleanup_tokens")
+    @kirak.scheduler.cron("*/30 * * * *", name="cleanup_tokens", run_as="system")
     async def scheduled_token_cleanup(payload: dict) -> None:
         """Cleans up expired tokens every 30 minutes.
 
@@ -141,10 +143,7 @@ def register_tasks(kirak):
         cron distributed lock (held by whichever instance fires first) prevents
         duplicate executions under horizontal scaling.
         """
-        await kirak.execute_query(
-            "DELETE FROM auth_tokens WHERE expires_at < NOW()",
-            fetch=None,
-        )
+        await kirak.destroy("auth_tokens", {"expires_at__lt": datetime.now(timezone.utc)})
         print("Expired auth tokens cleaned up")
 
     # -- Hooks ------------------------------------------------------------
@@ -187,15 +186,15 @@ def register_tasks(kirak):
             })
         return result
 
-    @kirak.on("transactions").hook("after_create")
-    async def on_transaction_created(result):
-        """Generate invoice after a transaction is recorded."""
-        txn = result.get("data", {}) if isinstance(result.get("data"), dict) else {}
-        if txn:
-            # Defer 30 seconds to allow payment gateway to confirm
+    @kirak.on("orders").hook("after_create")
+    async def on_order_created(result):
+        """Generate an invoice after an order is placed."""
+        order = result.get("data", {}) if isinstance(result.get("data"), dict) else {}
+        if order:
+            # Run 30 seconds later: a delayed job
             await kirak.scheduler.enqueue({
                 "task": "generate_invoice",
-                "payload": {"transaction_id": txn.get("id"), "user_id": txn.get("user_id")},
+                "payload": {"order_id": order.get("id"), "user_id": order.get("user_id")},
                 "run_at": int(time.time()) + 30,
             })
         return result
@@ -217,7 +216,7 @@ async def trigger_report():
     kirak = app.get_kirak()
     result = await kirak.scheduler.enqueue({
         "task": "generate_invoice",
-        "payload": {"transaction_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0001", "user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f002a"},
+        "payload": {"order_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f0001", "user_id": "0193b2e4-6c1a-7f3e-9d2b-4a5c6e7f002a"},
         "queue": "default",
         "priority": 5,                          # higher priority than normal
         "run_at": int(time.time()) + 60,        # start in 60 seconds
@@ -237,3 +236,13 @@ async def send_critical_alert(body: dict):
         "priority": 10,
     })
     return {"job_id": result["data"]["job_id"]}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    print("Starting Kirak API with the scheduler...")
+    print("Docs: http://localhost:8000/docs")
+    print("")
+
+    uvicorn.run("scheduler:app", host="0.0.0.0", port=8000, reload=True)

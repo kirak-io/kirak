@@ -61,6 +61,11 @@ jobs:
         if: matrix.python != '3.13'
         run: pytest -m "not integration" -n auto --timeout 120 --no-cov
 
+      # The runner has Node. One version compiles the output of `kirak gen types`; the others skip it.
+      - name: Install the TypeScript compiler
+        if: matrix.python == '3.13'
+        run: npm install --global typescript@5.9.3
+
       # One version reports coverage (the floor is checked there).
       - name: Run unit tests with coverage
         if: matrix.python == '3.13'

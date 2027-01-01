@@ -13,7 +13,7 @@ Hooks allow you to:
 """
 
 from kirak import create_kirak_app
-from datetime import datetime, timezone
+from kirak.core.exceptions import ValidationError
 import logging
 
 logging.basicConfig(level=logging.INFO)
@@ -66,53 +66,38 @@ def register_hooks(kirak):
 
         # You could store this in an audit_logs table
         # await kirak.create("audit_logs", {
-        #     "data": {
-        #         "model": "users",
-        #         "record_id": user_id,
-        #         "action": "update",
-        #         "changes": changes
-        #     }
+        #     "model": "users",
+        #     "record_id": user_id,
+        #     "action": "update",
+        #     "changes": changes
         # })
 
         return payload  # IMPORTANT: Always return the payload
 
-    # Hook 3: Prevent deletion of active subscriptions
-    @kirak.on("subscriptions").hook("before_delete")
-    async def prevent_active_subscription_deletion(payload):
-        """Don't allow deleting active subscriptions"""
-        # Delete params are flat -- extract the id filter directly
-        subscription_id = payload.get("id")
+    # Hook 3: Prevent deletion of completed orders
+    @kirak.on("orders").hook("before_delete")
+    async def prevent_completed_order_deletion(payload):
+        """Don't allow deleting completed orders"""
+        # The before_delete payload has the shape {"where": {...}}
+        order_id = payload.get("where", {}).get("id")
 
-        if subscription_id is None:
+        if order_id is None:
             return payload
 
-        # Fetch uses flat filter params (no "where" nesting)
-        subscription = await kirak.fetch("subscriptions", {
-            "id": subscription_id,
-            "select_fields": "status"
-        })
+        order = await kirak.fetch("orders", {"id": order_id}, select="id,status")
 
-        if subscription.get("data") and subscription["data"][0].get("status") == "active":
-            logger.warning(f"Cannot delete active subscription {subscription_id}")
-            raise ValueError("Cannot delete active subscription. Please cancel it first.")
+        if order.get("data") and order["data"][0].get("status") == "completed":
+            logger.warning(f"Cannot delete completed order {order_id}")
+            raise ValidationError("Cannot delete a completed order.")
 
         return payload
 
-    # Hook 4: Update user's last_login_at after successful login
+    # Hook 4: Record each successful login
     @kirak.auth.hook("after_login")
-    async def update_last_login(result):
-        """Update last login timestamp"""
-        user_data = result.get("data", {})
-        user_id = user_data.get("id")
-
-        if user_id:
-            logger.info(f"Updating last login for user {user_id}")
-
-            # Update uses {"where": {...}, "data": {...}} format
-            await kirak.update("users", {
-                "where": {"id": user_id},
-                "data": {"last_login_at": datetime.now(timezone.utc)}
-            })
+    async def log_login(result):
+        """Log who signed in. Kirak keeps users.last_login_at up to date itself."""
+        user = result.get("data", {}).get("user", {})
+        logger.info(f"User {user.get('user_id')} logged in")
 
         return result
 
@@ -140,8 +125,8 @@ async def root():
         "hooks_enabled": [
             "users.after_create -> send_welcome_email",
             "users.before_update -> audit_user_update",
-            "subscriptions.before_delete -> prevent_active_subscription_deletion",
-            "auth.after_login -> update_last_login"
+            "orders.before_delete -> prevent_completed_order_deletion",
+            "auth.after_login -> log_login"
         ]
     }
 

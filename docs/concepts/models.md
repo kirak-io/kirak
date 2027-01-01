@@ -45,6 +45,7 @@ models/
   "$schema": "../.kirak/model.schema.json",
   "table": "posts",
   "soft_delete": true,
+  "indexes": [{ "columns": ["user_id"] }],
   "schema": {
     "title":   { "type": "string", "required": true, "max_length": 200, "searchable": true },
     "content": { "type": "text" },
@@ -220,7 +221,7 @@ The kind of primary key. By default every model's `id` is a UUIDv7 that Kirak ge
 { "id_type": "integer" }
 ```
 
-UUIDs are stored as `UUID` on PostgreSQL and `CHAR(36)` on MySQL and SQLite, and returned as 36-character lowercase strings. A field that points at a UUID id has type `uuid` (see [Relationships & Foreign Keys](#relationships-foreign-keys)).
+UUIDs are stored as `UUID` on PostgreSQL and `CHAR(36)` on MySQL and SQLite, and returned as 36-character lowercase strings. A field that points at a UUID id has type `uuid` (see [Relationships & Foreign Keys](#relationships--foreign-keys)).
 
 Both UUID kinds share one column type, so a model can switch between `"uuid"` and `"uuid7"` without a migration: existing rows keep their ids and new rows get the new kind. A UUIDv7 reveals when the row was created; use `"uuid"` where that must stay private. A table's id cannot change between `"integer"` and a UUID kind: `kirak db makemigrations` and a deploy refuse it.
 

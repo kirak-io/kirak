@@ -20,7 +20,8 @@ A path written with module-level string constants is resolved (f"/{MODEL}/items"
 MODEL = "orders"). A route declared once per item of a list written out in the file
 (for t in TRANSITIONS: ... f"/{t['action']}") is listed once per item. Any other part only
 known at run time becomes a path parameter named after it ({action} for t["action"]) and the
-route is marked templated.
+route is marked templated. A route left out of openapi.json (include_in_schema=False on it or on
+its APIRouter) is marked hidden.
 A route whose router is never included is not served, so it is listed in not_found with the
 reason, as is a route whose path is not a string at all.
 """
@@ -53,6 +54,12 @@ def _name(node: Optional[ast.AST]) -> Optional[str]:
     if isinstance(node, ast.Subscript):
         return _name(node.value)
     return None
+
+
+def _hidden(call: ast.Call) -> bool:
+    """Whether a route or an APIRouter is declared with include_in_schema=False."""
+    return any(kw.arg == "include_in_schema" and isinstance(kw.value, ast.Constant) and kw.value.value is False
+               for kw in call.keywords)
 
 
 def _placeholder(node: ast.AST) -> str:
@@ -90,12 +97,13 @@ class _Scope:
 
 
 class _Router:
-    def __init__(self, name: str, prefix: str, file: str, line: int, top_level: bool) -> None:
+    def __init__(self, name: str, prefix: str, file: str, line: int, top_level: bool, hidden: bool) -> None:
         self.name = name
         self.prefix = prefix
         self.file = file
         self.line = line
         self.top_level = top_level
+        self.hidden = hidden
         self.routes: List[Dict[str, Any]] = []
         # Where it is included: (the router it is included into, or None for the app; the include's prefix)
         self.included: List[Tuple[Optional["_Router"], str]] = []
@@ -155,7 +163,7 @@ class _FileReader(ast.NodeVisitor):
                 self.apps.add(target.id)
             elif factory in ROUTER_FACTORIES:
                 prefix = self._keyword_text(value, "prefix")
-                router = _Router(target.id, prefix, self.relative, statement.lineno, self._depth == 0)
+                router = _Router(target.id, prefix, self.relative, statement.lineno, self._depth == 0, _hidden(value))
                 self.scope.routers[target.id] = router
                 self.routers.append(router)
 
@@ -257,7 +265,8 @@ class _FileReader(ast.NodeVisitor):
         for path, templated in paths:
             for method in methods:
                 route = {"method": method, "path": path, "templated": templated, "file": self.relative,
-                         "line": call.lineno, **_handler_facts(handler, path)}
+                         "line": call.lineno, "hidden": _hidden(call) or (router is not None and router.hidden),
+                         **_handler_facts(handler, path)}
                 if router is None:
                     self.app_routes.append(route)
                 else:

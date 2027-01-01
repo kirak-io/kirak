@@ -39,6 +39,7 @@ from kirak.cli.commands.catalog import modules_facts, providers_facts
 from kirak.cli.commands.db import _preview_facts, _status_facts
 from kirak.cli.commands.env import env_facts
 from kirak.cli.commands.fmt import _collect_targets
+from kirak.cli.commands.gen import DEFAULT_LANGUAGE, types_facts
 from kirak.cli.commands.info import info_facts
 from kirak.cli.commands.login import DEFAULT_WAIT_SECONDS
 from kirak.cli.commands.logs import DEFAULT_APP_LINES, MAX_APP_LINES, app_logs_facts, logs_facts
@@ -71,6 +72,7 @@ TOOL_FEATURES = {
     "kirak_migration_preview": FEATURE_FACTS,
     "kirak_upgrade_check": FEATURE_FACTS,
     "kirak_fmt": FEATURE_FACTS,
+    "kirak_sdk_types": FEATURE_FACTS,
     "kirak_recent_errors": FEATURE_DEBUG,
     "kirak_recent_requests": FEATURE_DEBUG,
     "kirak_request_trace": FEATURE_DEBUG,
@@ -504,6 +506,16 @@ def build_server(features: Sequence[str] = FEATURES, read_only: bool = False) ->
             return {"changed": changed, "check": check}, []
 
         return await _respond("fmt", compute, directory)
+
+    @tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+    async def kirak_sdk_types(
+        check: Annotated[bool, Field(description="Only say whether the file matches the project; do not write it")] = False,
+        directory: Directory = None,
+    ) -> str:
+        """Write the TypeScript types of the project's API to the file `sdk.types` in kirak.json names, for a
+        frontend that uses the `kirak` npm package. Run it after changing models, kirak.json or routes;
+        `kirak run` does it by itself. Without `sdk.types` the types are returned in data.content."""
+        return await _respond("gen types", lambda: types_facts(DEFAULT_LANGUAGE, None, check, None, directory), directory)
 
     return server
 

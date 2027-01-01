@@ -76,7 +76,7 @@ Agents should never guess parameter names or configuration options. Every facts 
 
 ```json
 {
-  "kirak_version": "1.1.1",
+  "kirak_version": "1.1.2",
   "command": "info",
   "ok": true,
   "data": { "..." },

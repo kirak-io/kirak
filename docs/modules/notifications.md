@@ -175,7 +175,7 @@ Kirak performs strict input sanitization before dispatching email requests:
 
 ### Email Templates & Automatic Branding Injection
 
-Templates are standalone Python `.py` files resolved through [Asset Resolution](../concepts/architecture.md#asset-resolution). Kirak looks for `{assets_path or "assets"}/notifications/templates/email/{template_name}.py` in your project, falling back to core bundled templates.
+Templates are standalone Python `.py` files in your project's assets folder. Kirak looks for `{assets_path or "assets"}/notifications/templates/email/{template_name}.py` in your project, falling back to core bundled templates.
 
 ```python
 # assets/notifications/templates/email/welcome.py

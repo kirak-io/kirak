@@ -153,6 +153,7 @@ class ParamSpec:
     enum: Tuple[str, ...] = ()
     format: Optional[str] = None     # JSON Schema format: "email", "date-time", "uri"; "binary" for raw bytes
     items: Optional[str] = None      # type of each item of an ARRAY
+    or_boolean: bool = False         # takes true or false as well as `type`
     default: Any = None
     providers: Tuple[str, ...] = ()  # provider types that read it; () means every provider
     # An instance name of the provider set at this kirak.json path (ProviderKindSpec.manifest_path), e.g.

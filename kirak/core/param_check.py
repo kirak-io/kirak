@@ -72,6 +72,8 @@ def param_errors(spec: OperationSpec, params: Mapping[str, Any]) -> List[Dict[st
             continue
         if param.format == BINARY:
             continue
+        if param.or_boolean and isinstance(value, bool):
+            continue
         if not _type_ok(param.type, value):
             errors.append({"field": param.name, "code": WRONG_TYPE,
                            "message": f"'{param.name}' must be {_TYPE_NAMES.get(param.type, param.type)}"})

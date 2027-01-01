@@ -769,7 +769,7 @@ class TestEveryCodeIsDocumented:
     _DEPLOY_CODE = re.compile(r'^([A-Z][A-Z0-9_]*) = "\1"(?:\s+#.*)?$', re.M)
     _SOURCES = ["validation/models.py", "validation/manifest.py", "validation/agents.py", "validation/__init__.py",
                 "catalog/project.py", "catalog/env.py", "catalog/assemble.py", "cli/output.py", "cli/project.py", "cli/commands/new.py",
-                "cli/commands/validate.py", "cli/commands/db.py", "cli/migration_diff.py", "cli/runner.py", "cli/pending.py", "cli/commands/mcp.py", "cli/commands/integrations.py", "cli/mcp_dev/live.py", "core/provider_check.py",
+                "cli/commands/validate.py", "cli/commands/gen.py", "cli/commands/db.py", "cli/migration_diff.py", "cli/runner.py", "cli/pending.py", "cli/commands/mcp.py", "cli/commands/integrations.py", "cli/mcp_dev/live.py", "core/provider_check.py",
                 "core/tool_declarations.py", "core/access.py", "mcp/definitions.py",
                 "validation/mcp.py", "validation/integrations.py", "validation/code.py",
                 "integrations/profile_files.py", "upgrade/__init__.py"]

@@ -21,7 +21,12 @@ from typing import Any, Dict, List, Tuple
 from fastapi.openapi.utils import get_openapi
 
 from kirak.catalog.assemble import find_operation, params_schema
-from kirak.core.model_schemas import OPERATION_SUMMARIES, record_schemas
+from kirak.core.model_schemas import (
+    OPERATION_SUMMARIES,
+    filters_schema,
+    operation_result_schema,
+    record_schemas,
+)
 from kirak.core.operations.graphql import _OPERATOR_MAP
 from kirak.core.route_operation import FILLED_KEY, PATH_FILLS_KEY, success_envelope
 from kirak.core.utils.query_builder import FILTER_OPERATORS
@@ -107,13 +112,11 @@ def _filter_parameters(model: ModelInfo, paging: bool = True) -> List[Dict[str, 
         params = [{"$ref": _REF + f"parameters/{p}"} for p in ("limit", "offset", "page", "order", "select")]
         params.append({"name": "order_by", "in": "query",
                        "schema": {"type": "string", "enum": [f.name for f in model.fields]}})
-    for field in model.fields:
-        if field.write_only:
-            continue
+    for name, schema in filters_schema(model.fields)["properties"].items():
         params.append({
-            "name": field.name, "in": "query", "required": False,
-            "schema": {"type": "string"},
-            "description": f"Equals; or {field.name}__<op> with the operators in x-kirak-filter-operators.",
+            "name": name, "in": "query", "required": False,
+            "schema": {k: v for k, v in schema.items() if k != "description"},
+            "description": f"Equals; or {name}__<op> with the operators in x-kirak-filter-operators.",
         })
     return params
 
@@ -122,13 +125,7 @@ def _operation(model: ModelInfo, op: str, method: str, record: str) -> Dict[str,
     rules = model.access.get(op, [])
     limit = model.rate_limits.get(op)
     responses: Dict[str, Any] = {str(c): {"$ref": _REF + f"responses/{c}"} for c in (400, 401, 403, 404, 429)}
-    item = {"$ref": _REF + f"schemas/{record}"}
-    data = {
-        "fetch": {"type": "array", "items": item},
-        "search": {"type": "array", "items": item},
-        "count": {"type": "object", "properties": {"count": {"type": "integer"}}},
-        "exists": {"type": "object", "properties": {"exists": {"type": "boolean"}}},
-    }.get(op, {})
+    data = operation_result_schema(model.fields, op, {"$ref": _REF + f"schemas/{record}"})
     ok: Dict[str, Any] = {"description": "Success",
                           "content": {"application/json": {"schema": _success(data)}}}
     if limit:
@@ -155,7 +152,11 @@ def _operation(model: ModelInfo, op: str, method: str, record: str) -> Dict[str,
             operation["parameters"].insert(0, {"name": "search", "in": "query", "required": True,
                                                "schema": {"type": "string"}})
         if op == "count":
-            operation["parameters"].insert(0, {"name": "group_by", "in": "query", "schema": {"type": "string"}})
+            operation["parameters"].insert(0, {
+                "name": "group_by", "in": "query",
+                "schema": {"type": "string", "enum": [f.name for f in model.fields if not f.write_only]},
+                "description": "Count per value of this field.",
+            })
     else:
         operation["requestBody"] = {"required": True, "content": {"application/json": {"schema": _body(op, record)}}}
     return operation
@@ -178,7 +179,14 @@ def _body(op: str, record: str) -> Dict[str, Any]:
         key = {"type": "object", "description": "The row's key: the primary key, one unique field, or one unique index."}
         return {"type": "object", "required": ["where", "data"], "properties": {"where": key, "data": create}}
     if op == "update":
-        return {"type": "object", "required": ["where", "data"], "properties": {"where": where, "data": update}}
+        # A bulk update names each record by its id and is refused with a where
+        with_id = {"allOf": [update, {"type": "object", "required": ["id"]}]}
+        return {
+            "type": "object",
+            "properties": {"where": where, "data": {"oneOf": [update, {"type": "array", "items": with_id}]}},
+            "anyOf": [{"required": ["where", "data"]},
+                      {"required": ["data"], "properties": {"data": {"type": "array"}}}],
+        }
     # restore
     return {"type": "object", "required": ["where"], "properties": {"where": where, "data": update}}
 
